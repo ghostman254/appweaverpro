@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Globe, Package, Type, Shield, AlertCircle, Sparkles } from 'lucide-react';
@@ -6,16 +6,21 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { IconUpload } from '@/components/IconUpload';
 import { ColorPicker } from '@/components/ColorPicker';
-import { BuildProgress } from '@/components/BuildProgress';
+import { BuildProgress, BuildError } from '@/components/BuildProgress';
 import { SuccessView } from '@/components/SuccessView';
 import { appFormSchema, generatePackageName, type AppFormData } from '@/lib/validation';
+import { startBuild, fileToBase64, type BuildResponse } from '@/lib/buildApi';
+import { toast } from 'sonner';
 
-type BuildState = 'form' | 'building' | 'success';
+type BuildState = 'form' | 'building' | 'success' | 'error';
 
 export function AppBuilderForm() {
   const [buildState, setBuildState] = useState<BuildState>('form');
   const [submittedData, setSubmittedData] = useState<AppFormData | null>(null);
   const [appIcon, setAppIcon] = useState<File | null>(null);
+  const [downloadUrl, setDownloadUrl] = useState<string>('');
+  const [buildError, setBuildError] = useState<string>('');
+  const [buildPromise, setBuildPromise] = useState<Promise<BuildResponse> | undefined>();
 
   const {
     register,
@@ -40,35 +45,78 @@ export function AppBuilderForm() {
   const packageName = watch('packageName');
   const themeColor = watch('themeColor');
 
-  // Auto-generate package name when website URL or app name changes
-  useEffect(() => {
-    if (websiteUrl && appName && !packageName) {
-      const suggested = generatePackageName(websiteUrl, appName);
-      setValue('packageName', suggested, { shouldValidate: true });
-    }
-  }, [websiteUrl, appName, packageName, setValue]);
-
-  const onSubmit = (data: AppFormData) => {
+  const onSubmit = async (data: AppFormData) => {
     setSubmittedData({ ...data, appIcon });
     setBuildState('building');
+
+    try {
+      // Convert icon to base64 if present
+      let iconBase64: string | undefined;
+      if (appIcon) {
+        iconBase64 = await fileToBase64(appIcon);
+      }
+
+      // Start the build
+      const promise = startBuild({
+        websiteUrl: data.websiteUrl,
+        appName: data.appName,
+        packageName: data.packageName,
+        privacyPolicyUrl: data.privacyPolicyUrl,
+        themeColor: data.themeColor,
+        iconBase64,
+      });
+
+      setBuildPromise(promise);
+    } catch (error) {
+      console.error('Build submission error:', error);
+      setBuildError('Failed to start build. Please try again.');
+      setBuildState('error');
+    }
   };
 
-  const handleBuildComplete = () => {
+  const handleBuildComplete = (url: string) => {
+    setDownloadUrl(url);
     setBuildState('success');
+    toast.success('Your Android App Bundle is ready!');
+  };
+
+  const handleBuildError = (error: string) => {
+    setBuildError(error);
+    setBuildState('error');
+    toast.error('Build failed: ' + error);
   };
 
   const handleReset = () => {
     setBuildState('form');
     setSubmittedData(null);
     setAppIcon(null);
+    setDownloadUrl('');
+    setBuildError('');
+    setBuildPromise(undefined);
   };
 
   if (buildState === 'building') {
-    return <BuildProgress onComplete={handleBuildComplete} />;
+    return (
+      <BuildProgress
+        onComplete={handleBuildComplete}
+        onError={handleBuildError}
+        buildPromise={buildPromise}
+      />
+    );
+  }
+
+  if (buildState === 'error') {
+    return <BuildError error={buildError} onRetry={handleReset} />;
   }
 
   if (buildState === 'success' && submittedData) {
-    return <SuccessView formData={submittedData} onReset={handleReset} />;
+    return (
+      <SuccessView
+        formData={submittedData}
+        downloadUrl={downloadUrl}
+        onReset={handleReset}
+      />
+    );
   }
 
   return (

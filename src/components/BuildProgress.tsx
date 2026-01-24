@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Loader2, CheckCircle, Package, Settings, Shield, Smartphone } from 'lucide-react';
+import { Loader2, CheckCircle, Package, Settings, Shield, Smartphone, XCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface BuildProgressProps {
-  onComplete: () => void;
+  onComplete: (downloadUrl: string) => void;
+  onError: (error: string) => void;
+  buildPromise?: Promise<{ success: boolean; downloadUrl?: string; errors?: string[] }>;
 }
 
 const BUILD_STEPS = [
@@ -12,9 +15,29 @@ const BUILD_STEPS = [
   { icon: Package, label: 'Building App Bundle (.aab)...', duration: 3000 },
 ];
 
-export function BuildProgress({ onComplete }: BuildProgressProps) {
+export function BuildProgress({ onComplete, onError, buildPromise }: BuildProgressProps) {
   const [currentStep, setCurrentStep] = useState(0);
   const [progress, setProgress] = useState(0);
+  const [buildResult, setBuildResult] = useState<{ success: boolean; downloadUrl?: string; errors?: string[] } | null>(null);
+  const [waiting, setWaiting] = useState(false);
+
+  useEffect(() => {
+    if (!buildPromise) return;
+
+    // Start tracking the real build
+    buildPromise.then((result) => {
+      setBuildResult(result);
+      if (result.success && result.downloadUrl) {
+        setProgress(100);
+        setCurrentStep(BUILD_STEPS.length);
+        setTimeout(() => onComplete(result.downloadUrl!), 500);
+      } else {
+        onError(result.errors?.join(', ') || 'Build failed');
+      }
+    }).catch((error) => {
+      onError(error.message || 'Build failed');
+    });
+  }, [buildPromise, onComplete, onError]);
 
   useEffect(() => {
     const totalDuration = BUILD_STEPS.reduce((sum, step) => sum + step.duration, 0);
@@ -23,11 +46,17 @@ export function BuildProgress({ onComplete }: BuildProgressProps) {
     let stepElapsed = 0;
 
     const interval = setInterval(() => {
+      // If build completed, stop the animation
+      if (buildResult?.success) {
+        clearInterval(interval);
+        return;
+      }
+
       elapsed += 50;
       stepElapsed += 50;
       
-      // Calculate overall progress
-      const overallProgress = Math.min((elapsed / totalDuration) * 100, 100);
+      // Calculate overall progress (cap at 95% until build completes)
+      const overallProgress = Math.min((elapsed / totalDuration) * 95, 95);
       setProgress(overallProgress);
 
       // Move to next step if current step is complete
@@ -36,18 +65,15 @@ export function BuildProgress({ onComplete }: BuildProgressProps) {
           stepIndex++;
           setCurrentStep(stepIndex);
           stepElapsed = 0;
+        } else {
+          // At last step, wait for build to complete
+          setWaiting(true);
         }
-      }
-
-      // Complete the build
-      if (elapsed >= totalDuration) {
-        clearInterval(interval);
-        setTimeout(onComplete, 500);
       }
     }, 50);
 
     return () => clearInterval(interval);
-  }, [onComplete]);
+  }, [buildResult]);
 
   return (
     <div className="bg-card rounded-2xl border border-border p-8 shadow-lg animate-scale-in">
@@ -57,7 +83,7 @@ export function BuildProgress({ onComplete }: BuildProgressProps) {
         </div>
         <h3 className="text-xl font-bold text-foreground mb-2">Building Your App</h3>
         <p className="text-muted-foreground">
-          Please wait while we generate your Android App Bundle
+          {waiting ? 'Finalizing your Android App Bundle...' : 'Please wait while we generate your Android App Bundle'}
         </p>
       </div>
 
@@ -79,9 +105,9 @@ export function BuildProgress({ onComplete }: BuildProgressProps) {
       <div className="space-y-3">
         {BUILD_STEPS.map((step, index) => {
           const Icon = step.icon;
-          const isComplete = index < currentStep;
-          const isCurrent = index === currentStep;
-          const isPending = index > currentStep;
+          const isComplete = index < currentStep || buildResult?.success;
+          const isCurrent = index === currentStep && !buildResult?.success;
+          const isPending = index > currentStep && !buildResult?.success;
 
           return (
             <div
@@ -118,6 +144,34 @@ export function BuildProgress({ onComplete }: BuildProgressProps) {
           );
         })}
       </div>
+    </div>
+  );
+}
+
+interface BuildErrorProps {
+  error: string;
+  onRetry: () => void;
+}
+
+export function BuildError({ error, onRetry }: BuildErrorProps) {
+  return (
+    <div className="bg-card rounded-2xl border border-destructive/50 p-8 shadow-lg animate-scale-in">
+      <div className="text-center mb-6">
+        <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-destructive/10 flex items-center justify-center">
+          <XCircle className="w-8 h-8 text-destructive" />
+        </div>
+        <h3 className="text-xl font-bold text-foreground mb-2">Build Failed</h3>
+        <p className="text-muted-foreground mb-4">
+          There was an error building your app:
+        </p>
+        <p className="text-destructive text-sm bg-destructive/10 rounded-lg p-3">
+          {error}
+        </p>
+      </div>
+
+      <Button variant="outline" className="w-full" onClick={onRetry}>
+        Try Again
+      </Button>
     </div>
   );
 }
