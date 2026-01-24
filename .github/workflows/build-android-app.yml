@@ -692,12 +692,48 @@ jobs:
         run: |
           STATUS="${{ job.status }}"
           DOWNLOAD_URL=""
+          ERROR_STEP=""
+          ERROR_EXCERPT=""
           
           if [ "$STATUS" == "success" ]; then
             DOWNLOAD_URL="https://github.com/${{ github.repository }}/releases/download/build-${{ inputs.build_id }}/app-release.aab"
+          else
+            # Capture the most recent error from the Gradle build log if it exists
+            if [ -f "android-build/app/build/outputs/logs/manifest-merger-release-report.txt" ]; then
+              ERROR_EXCERPT=$(tail -20 "android-build/app/build/outputs/logs/manifest-merger-release-report.txt" 2>/dev/null | head -5 || echo "")
+            fi
+            
+            # Check Gradle output for common errors
+            if [ -d "android-build" ]; then
+              GRADLE_ERROR=$(find android-build -name "*.log" -exec grep -l "FAILURE\|error:" {} \; 2>/dev/null | head -1)
+              if [ -n "$GRADLE_ERROR" ]; then
+                ERROR_EXCERPT=$(grep -A 3 "FAILURE\|error:" "$GRADLE_ERROR" 2>/dev/null | head -10 || echo "Gradle build error")
+              fi
+            fi
+            
+            # Determine which step likely failed based on context
+            if echo "$ERROR_EXCERPT" | grep -qi "jdk\|java\|javac"; then
+              ERROR_STEP="JDK Setup"
+            elif echo "$ERROR_EXCERPT" | grep -qi "android sdk\|sdk manager"; then
+              ERROR_STEP="Android SDK Setup"
+            elif echo "$ERROR_EXCERPT" | grep -qi "gradle\|bundleRelease\|assemble"; then
+              ERROR_STEP="Build Android App Bundle"
+            elif echo "$ERROR_EXCERPT" | grep -qi "release\|upload\|artifact"; then
+              ERROR_STEP="Upload/Release"
+            else
+              ERROR_STEP="Build Process"
+            fi
+            
+            # If no specific error found, provide generic info
+            if [ -z "$ERROR_EXCERPT" ]; then
+              ERROR_EXCERPT="The build failed. Check the GitHub Actions logs for details: https://github.com/${{ github.repository }}/actions"
+            fi
           fi
+          
+          # Escape JSON special characters in error excerpt
+          ERROR_EXCERPT_ESCAPED=$(echo "$ERROR_EXCERPT" | tr '\n' ' ' | sed 's/"/\\"/g' | cut -c1-500)
           
           curl -X POST "${{ inputs.callback_url }}" \
             -H "Content-Type: application/json" \
-            -d "{\"build_id\": \"${{ inputs.build_id }}\", \"status\": \"$STATUS\", \"download_url\": \"$DOWNLOAD_URL\"}" \
+            -d "{\"build_id\": \"${{ inputs.build_id }}\", \"status\": \"$STATUS\", \"download_url\": \"$DOWNLOAD_URL\", \"error_step\": \"$ERROR_STEP\", \"error_excerpt\": \"$ERROR_EXCERPT_ESCAPED\"}" \
             || echo "Failed to notify callback"
