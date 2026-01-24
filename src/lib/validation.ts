@@ -72,20 +72,127 @@ export const appFormSchema = z.object({
 
 export type AppFormData = z.infer<typeof appFormSchema>;
 
-// Generate suggested package name from website URL
+// Restricted package prefixes
+const RESTRICTED_PACKAGE_PREFIXES = [
+  'com.google',
+  'com.android',
+  'com.facebook',
+  'com.instagram',
+  'com.whatsapp',
+  'com.twitter',
+  'com.tiktok',
+  'com.snapchat',
+  'com.youtube',
+  'com.netflix',
+  'com.spotify',
+  'com.amazon',
+  'com.microsoft',
+  'com.apple',
+  'com.samsung',
+];
+
+// Sanitize a string to be a valid package segment
+function sanitizePackageSegment(str: string): string {
+  // Remove all non-alphanumeric characters, convert to lowercase
+  let sanitized = str.toLowerCase().replace(/[^a-z0-9]/g, '');
+  
+  // Must start with a letter - if it starts with a number, prefix with 'a'
+  if (/^[0-9]/.test(sanitized)) {
+    sanitized = 'a' + sanitized;
+  }
+  
+  // If empty, return a default
+  if (!sanitized) {
+    return 'app';
+  }
+  
+  // Limit length
+  return sanitized.slice(0, 20);
+}
+
+// Generate suggested package name from website URL - Play Store compliant
 export function generatePackageName(url: string, appName: string): string {
   try {
-    const hostname = new URL(url).hostname;
-    const parts = hostname.replace('www.', '').split('.').reverse();
-    const sanitizedAppName = appName
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, '')
-      .slice(0, 20);
+    const parsedUrl = new URL(url);
+    let hostname = parsedUrl.hostname.toLowerCase();
     
-    return [...parts, sanitizedAppName || 'app'].join('.');
+    // Remove www. prefix
+    hostname = hostname.replace(/^www\./, '');
+    
+    // Split domain into parts and reverse for package name
+    const domainParts = hostname.split('.').reverse();
+    
+    // Sanitize each domain part
+    const sanitizedParts = domainParts
+      .map(sanitizePackageSegment)
+      .filter(part => part.length > 0);
+    
+    // Ensure we have at least 2 parts for valid package name
+    if (sanitizedParts.length < 2) {
+      sanitizedParts.unshift('com');
+    }
+    
+    // Add app name as final segment
+    const sanitizedAppName = sanitizePackageSegment(appName);
+    sanitizedParts.push(sanitizedAppName);
+    
+    // Build package name
+    let packageName = sanitizedParts.join('.');
+    
+    // Check if it starts with a restricted prefix and fix it
+    for (const restricted of RESTRICTED_PACKAGE_PREFIXES) {
+      if (packageName.startsWith(restricted + '.')) {
+        // Replace the restricted company domain with 'app'
+        packageName = packageName.replace(restricted, 'app.' + sanitizedParts[1]);
+        break;
+      }
+    }
+    
+    // Final validation - ensure at least 2 segments
+    const finalParts = packageName.split('.');
+    if (finalParts.length < 2) {
+      return 'com.app.' + sanitizedAppName;
+    }
+    
+    return packageName;
   } catch {
-    return 'com.example.app';
+    // Fallback using just app name
+    const sanitizedAppName = sanitizePackageSegment(appName || 'myapp');
+    return 'com.app.' + sanitizedAppName;
   }
+}
+
+// Check if package name is Play Store acceptable
+export function isPackageNameValid(packageName: string): { valid: boolean; error?: string } {
+  // Must have at least 2 segments
+  const parts = packageName.split('.');
+  if (parts.length < 2) {
+    return { valid: false, error: 'Package name must have at least two segments (e.g., com.example)' };
+  }
+  
+  // Each segment must start with a letter and contain only lowercase letters, numbers, underscores
+  for (const part of parts) {
+    if (!/^[a-z][a-z0-9_]*$/.test(part)) {
+      return { valid: false, error: 'Each segment must start with a letter and contain only lowercase letters, numbers, and underscores' };
+    }
+  }
+  
+  // Cannot use restricted prefixes
+  for (const restricted of RESTRICTED_PACKAGE_PREFIXES) {
+    if (packageName.startsWith(restricted + '.')) {
+      return { valid: false, error: `Cannot use restricted prefix "${restricted}"` };
+    }
+  }
+  
+  // Length check
+  if (packageName.length < 5) {
+    return { valid: false, error: 'Package name is too short' };
+  }
+  if (packageName.length > 150) {
+    return { valid: false, error: 'Package name is too long' };
+  }
+  
+  return { valid: true };
 }
 
 // Validate image dimensions
