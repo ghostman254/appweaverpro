@@ -1,79 +1,112 @@
-import { useEffect, useState } from 'react';
-import { Loader2, CheckCircle, Package, Settings, Shield, Smartphone, XCircle } from 'lucide-react';
+import { useEffect, useState, useRef } from 'react';
+import { Loader2, CheckCircle, Package, Settings, Shield, Smartphone, XCircle, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { pollBuildStatus, type BuildStatus, type BuildResponse } from '@/lib/buildApi';
 
 interface BuildProgressProps {
+  buildId?: string;
   onComplete: (downloadUrl: string) => void;
   onError: (error: string) => void;
-  buildPromise?: Promise<{ success: boolean; downloadUrl?: string; errors?: string[] }>;
+  buildPromise?: Promise<BuildResponse>;
 }
 
 const BUILD_STEPS = [
-  { icon: Settings, label: 'Validating configuration...', duration: 1500 },
-  { icon: Shield, label: 'Checking Play Store compliance...', duration: 2000 },
-  { icon: Smartphone, label: 'Generating Android project...', duration: 2500 },
-  { icon: Package, label: 'Building App Bundle (.aab)...', duration: 3000 },
+  { icon: Settings, label: 'Validating configuration...', duration: 2000 },
+  { icon: Shield, label: 'Checking Play Store compliance...', duration: 3000 },
+  { icon: Smartphone, label: 'Generating Android project...', duration: 60000 },
+  { icon: Package, label: 'Building App Bundle (.aab)...', duration: 180000 },
 ];
 
-export function BuildProgress({ onComplete, onError, buildPromise }: BuildProgressProps) {
+export function BuildProgress({ buildId, onComplete, onError, buildPromise }: BuildProgressProps) {
   const [currentStep, setCurrentStep] = useState(0);
   const [progress, setProgress] = useState(0);
-  const [buildResult, setBuildResult] = useState<{ success: boolean; downloadUrl?: string; errors?: string[] } | null>(null);
-  const [waiting, setWaiting] = useState(false);
+  const [buildStatus, setBuildStatus] = useState<BuildStatus | null>(null);
+  const [activeBuildId, setActiveBuildId] = useState<string | undefined>(buildId);
+  const [estimatedTime, setEstimatedTime] = useState('5-10 minutes');
+  const pollingStarted = useRef(false);
 
+  // Handle initial build promise
   useEffect(() => {
     if (!buildPromise) return;
 
-    // Start tracking the real build
     buildPromise.then((result) => {
-      setBuildResult(result);
-      if (result.success && result.downloadUrl) {
-        setProgress(100);
-        setCurrentStep(BUILD_STEPS.length);
-        setTimeout(() => onComplete(result.downloadUrl!), 500);
+      if (result.success && result.buildId) {
+        setActiveBuildId(result.buildId);
+        setProgress(15);
+        setCurrentStep(1);
       } else {
-        onError(result.errors?.join(', ') || 'Build failed');
+        onError(result.errors?.join(', ') || 'Build failed to start');
       }
     }).catch((error) => {
-      onError(error.message || 'Build failed');
+      onError(error.message || 'Build failed to start');
     });
-  }, [buildPromise, onComplete, onError]);
+  }, [buildPromise, onError]);
 
+  // Poll for build status once we have a build ID
   useEffect(() => {
-    const totalDuration = BUILD_STEPS.reduce((sum, step) => sum + step.duration, 0);
-    let elapsed = 0;
-    let stepIndex = 0;
-    let stepElapsed = 0;
+    if (!activeBuildId || pollingStarted.current) return;
+    pollingStarted.current = true;
+
+    pollBuildStatus(
+      activeBuildId,
+      (status) => {
+        setBuildStatus(status);
+        
+        // Update progress based on status
+        if (status.status === 'building') {
+          setCurrentStep(2);
+          // Gradually increase progress while building
+          setProgress((prev) => Math.min(prev + 1, 90));
+        } else if (status.status === 'completed') {
+          setProgress(100);
+          setCurrentStep(BUILD_STEPS.length);
+          if (status.download_url) {
+            setTimeout(() => onComplete(status.download_url!), 500);
+          } else {
+            onError('Build completed but download URL is missing');
+          }
+        } else if (status.status === 'failed') {
+          onError(status.error_message || 'Build failed');
+        }
+      },
+      5000, // Poll every 5 seconds
+      120 // Max 10 minutes
+    ).then((finalStatus) => {
+      if (!finalStatus) {
+        onError('Build timed out. Please try again.');
+      }
+    });
+  }, [activeBuildId, onComplete, onError]);
+
+  // Animate progress while waiting
+  useEffect(() => {
+    if (buildStatus?.status === 'completed' || buildStatus?.status === 'failed') return;
 
     const interval = setInterval(() => {
-      // If build completed, stop the animation
-      if (buildResult?.success) {
-        clearInterval(interval);
-        return;
-      }
-
-      elapsed += 50;
-      stepElapsed += 50;
-      
-      // Calculate overall progress (cap at 95% until build completes)
-      const overallProgress = Math.min((elapsed / totalDuration) * 95, 95);
-      setProgress(overallProgress);
-
-      // Move to next step if current step is complete
-      if (stepElapsed >= BUILD_STEPS[stepIndex].duration) {
-        if (stepIndex < BUILD_STEPS.length - 1) {
-          stepIndex++;
-          setCurrentStep(stepIndex);
-          stepElapsed = 0;
-        } else {
-          // At last step, wait for build to complete
-          setWaiting(true);
+      setProgress((prev) => {
+        // Slowly progress to give feedback, but cap at 85% until actually complete
+        if (prev < 85) {
+          return prev + 0.5;
         }
-      }
-    }, 50);
+        return prev;
+      });
+    }, 2000);
 
     return () => clearInterval(interval);
-  }, [buildResult]);
+  }, [buildStatus]);
+
+  // Update estimated time based on progress
+  useEffect(() => {
+    if (progress < 20) {
+      setEstimatedTime('5-10 minutes');
+    } else if (progress < 50) {
+      setEstimatedTime('3-7 minutes');
+    } else if (progress < 80) {
+      setEstimatedTime('1-3 minutes');
+    } else {
+      setEstimatedTime('Less than 1 minute');
+    }
+  }, [progress]);
 
   return (
     <div className="bg-card rounded-2xl border border-border p-8 shadow-lg animate-scale-in">
@@ -82,16 +115,20 @@ export function BuildProgress({ onComplete, onError, buildPromise }: BuildProgre
           <Loader2 className="w-8 h-8 text-primary animate-spin" />
         </div>
         <h3 className="text-xl font-bold text-foreground mb-2">Building Your App</h3>
-        <p className="text-muted-foreground">
-          {waiting ? 'Finalizing your Android App Bundle...' : 'Please wait while we generate your Android App Bundle'}
+        <p className="text-muted-foreground mb-2">
+          Your Android App Bundle is being generated using GitHub Actions
         </p>
+        <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+          <Clock className="w-4 h-4" />
+          <span>Estimated time: {estimatedTime}</span>
+        </div>
       </div>
 
       {/* Progress bar */}
       <div className="mb-8">
         <div className="h-2 bg-muted rounded-full overflow-hidden">
           <div
-            className="h-full bg-primary transition-all duration-200 ease-out rounded-full"
+            className="h-full bg-primary transition-all duration-1000 ease-out rounded-full"
             style={{ width: `${progress}%` }}
           />
         </div>
@@ -105,9 +142,9 @@ export function BuildProgress({ onComplete, onError, buildPromise }: BuildProgre
       <div className="space-y-3">
         {BUILD_STEPS.map((step, index) => {
           const Icon = step.icon;
-          const isComplete = index < currentStep || buildResult?.success;
-          const isCurrent = index === currentStep && !buildResult?.success;
-          const isPending = index > currentStep && !buildResult?.success;
+          const isComplete = index < currentStep;
+          const isCurrent = index === currentStep;
+          const isPending = index > currentStep;
 
           return (
             <div
@@ -144,6 +181,15 @@ export function BuildProgress({ onComplete, onError, buildPromise }: BuildProgre
           );
         })}
       </div>
+
+      {/* Build ID for reference */}
+      {activeBuildId && (
+        <div className="mt-6 pt-4 border-t border-border">
+          <p className="text-xs text-muted-foreground text-center">
+            Build ID: <code className="bg-muted px-1 py-0.5 rounded">{activeBuildId}</code>
+          </p>
+        </div>
+      )}
     </div>
   );
 }
