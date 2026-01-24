@@ -4,6 +4,7 @@ import type { AppFormData } from '@/lib/validation';
 
 interface SuccessViewProps {
   formData: AppFormData;
+  downloadUrl: string;
   onReset: () => void;
 }
 
@@ -14,16 +15,11 @@ const CHECKLIST_ITEMS = [
   { icon: Image, label: 'Valid app icon', description: '512×512 PNG format' },
 ];
 
-export function SuccessView({ formData, onReset }: SuccessViewProps) {
+export function SuccessView({ formData, downloadUrl, onReset }: SuccessViewProps) {
   const handleDownload = () => {
-    // In a real implementation, this would download the actual .aab file
-    // For now, we'll simulate the download
-    const link = document.createElement('a');
-    link.href = '#';
-    link.download = `${formData.packageName}.aab`;
-    
-    // Show toast or notification
-    alert('In a production environment, this would download your .aab file. The actual build requires backend infrastructure with Android SDK.');
+    if (downloadUrl) {
+      window.open(downloadUrl, '_blank');
+    }
   };
 
   return (
