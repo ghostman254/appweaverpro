@@ -1,3 +1,5 @@
+name: Build Android App Bundle
+
 on:
   workflow_dispatch:
     inputs:
