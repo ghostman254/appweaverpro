@@ -30,17 +30,25 @@ export function BuildProgress({ buildId, onComplete, onError, buildPromise }: Bu
     if (!buildPromise) return;
 
     buildPromise.then((result) => {
-      if (result.success && result.buildId) {
-        setActiveBuildId(result.buildId);
-        setProgress(15);
-        setCurrentStep(1);
+      if (result.success) {
+        // If build completed immediately (simulated mode)
+        if (result.status === 'completed' && result.downloadUrl) {
+          setProgress(100);
+          setCurrentStep(BUILD_STEPS.length);
+          setTimeout(() => onComplete(result.downloadUrl!), 500);
+        } else if (result.buildId) {
+          // GitHub mode - need to poll
+          setActiveBuildId(result.buildId);
+          setProgress(15);
+          setCurrentStep(1);
+        }
       } else {
         onError(result.errors?.join(', ') || 'Build failed to start');
       }
     }).catch((error) => {
       onError(error.message || 'Build failed to start');
     });
-  }, [buildPromise, onError]);
+  }, [buildPromise, onComplete, onError]);
 
   // Poll for build status once we have a build ID
   useEffect(() => {
