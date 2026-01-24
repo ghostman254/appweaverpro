@@ -133,11 +133,19 @@ async function triggerGitHubBuild(
   const repoOwner = Deno.env.get('GITHUB_REPO_OWNER');
   const repoName = Deno.env.get('GITHUB_REPO_NAME');
 
+  console.log('GitHub config check:', {
+    hasToken: !!githubToken,
+    tokenPrefix: githubToken?.substring(0, 10) + '...',
+    repoOwner,
+    repoName
+  });
+
   if (!githubToken || !repoOwner || !repoName) {
     return { success: false, error: 'GitHub integration not configured' };
   }
 
   const workflowUrl = `https://api.github.com/repos/${repoOwner}/${repoName}/actions/workflows/build-android-app.yml/dispatches`;
+  console.log('Workflow URL:', workflowUrl);
 
   try {
     const response = await fetch(workflowUrl, {
