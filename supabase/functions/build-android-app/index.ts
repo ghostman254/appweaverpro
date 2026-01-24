@@ -271,7 +271,7 @@ Deno.serve(async (req) => {
 
     // Handle build status callback from GitHub Actions
     if (req.method === 'POST' && url.pathname.endsWith('/callback')) {
-      const { build_id, status, download_url } = await req.json();
+      const { build_id, status, download_url, error_step, error_excerpt } = await req.json();
       
       const updateData: Record<string, unknown> = {
         status: status === 'success' ? 'completed' : 'failed',
@@ -283,7 +283,17 @@ Deno.serve(async (req) => {
       }
       
       if (status !== 'success') {
-        updateData.error_message = 'Build failed in GitHub Actions';
+        // Build a detailed error message with step name and excerpt
+        let errorMessage = 'Build failed';
+        if (error_step) {
+          errorMessage = `Build failed at step: ${error_step}`;
+        }
+        if (error_excerpt) {
+          // Limit excerpt length for storage
+          const truncatedExcerpt = error_excerpt.substring(0, 500);
+          errorMessage += `\n\nDetails: ${truncatedExcerpt}`;
+        }
+        updateData.error_message = errorMessage;
       }
 
       await supabase

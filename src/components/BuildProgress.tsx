@@ -207,7 +207,21 @@ interface BuildErrorProps {
   onRetry: () => void;
 }
 
+function parseErrorMessage(error: string): { step: string | null; details: string } {
+  // Check if error contains step information
+  const stepMatch = error.match(/Build failed at step:\s*(.+?)(?:\n|$)/i);
+  const step = stepMatch ? stepMatch[1].trim() : null;
+  
+  // Extract details if present
+  const detailsMatch = error.match(/Details:\s*([\s\S]+)/i);
+  const details = detailsMatch ? detailsMatch[1].trim() : error;
+  
+  return { step, details };
+}
+
 export function BuildError({ error, onRetry }: BuildErrorProps) {
+  const { step, details } = parseErrorMessage(error);
+  
   return (
     <div className="bg-card rounded-2xl border border-destructive/50 p-8 shadow-lg animate-scale-in">
       <div className="text-center mb-6">
@@ -215,11 +229,28 @@ export function BuildError({ error, onRetry }: BuildErrorProps) {
           <XCircle className="w-8 h-8 text-destructive" />
         </div>
         <h3 className="text-xl font-bold text-foreground mb-2">Build Failed</h3>
+        
+        {step && (
+          <div className="mb-3">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-destructive/10 text-destructive text-sm font-medium">
+              <Settings className="w-3.5 h-3.5" />
+              Failed at: {step}
+            </span>
+          </div>
+        )}
+        
         <p className="text-muted-foreground mb-4">
-          There was an error building your app:
+          {step ? 'Error details:' : 'There was an error building your app:'}
         </p>
-        <p className="text-destructive text-sm bg-destructive/10 rounded-lg p-3">
-          {error}
+        
+        <div className="bg-destructive/10 rounded-lg p-4 text-left max-h-48 overflow-y-auto">
+          <pre className="text-destructive text-xs whitespace-pre-wrap break-words font-mono">
+            {details}
+          </pre>
+        </div>
+        
+        <p className="text-muted-foreground text-xs mt-3">
+          Check the GitHub Actions logs for complete build details
         </p>
       </div>
 
