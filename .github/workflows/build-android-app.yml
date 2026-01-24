@@ -57,8 +57,25 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y openjdk-17-jdk
+          echo "Available JVMs:" 
+          ls -la /usr/lib/jvm || true
+
+          # Persist Java 17 for subsequent steps
+          echo "JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64" >> $GITHUB_ENV
+          echo "/usr/lib/jvm/java-17-openjdk-amd64/bin" >> $GITHUB_PATH
+
+          # Also apply for the current step
           export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
-          export PATH=$JAVA_HOME/bin:$PATH
+          export PATH=/usr/lib/jvm/java-17-openjdk-amd64/bin:$PATH
+
+          # Avoid bash command hashing keeping an older java path
+          hash -r
+
+          echo "JAVA_HOME=$JAVA_HOME"
+          echo "which java: $(which java)"
+          echo "java resolves to: $(readlink -f $(which java) || true)"
+
+          /usr/lib/jvm/java-17-openjdk-amd64/bin/java -version
           java -version
 
       - name: Setup Android SDK
