@@ -15,6 +15,7 @@ export interface BuildResponse {
   downloadUrl?: string;
   message?: string;
   errors?: string[];
+  status?: 'pending' | 'building' | 'completed' | 'failed';
 }
 
 export interface BuildStatus {
@@ -50,23 +51,32 @@ export async function startBuild(request: BuildRequest): Promise<BuildResponse> 
 }
 
 export async function getBuildStatus(buildId: string): Promise<BuildStatus | null> {
-  const { data, error } = await supabase.functions.invoke('build-android-app', {
-    body: null,
-    method: 'GET',
-  });
+  const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
+  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+  const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
-  // For GET requests, we need to use query params differently
-  // Using direct fetch for GET with query params
-  const { data: projectData } = await supabase.functions.invoke('build-android-app?buildId=' + buildId, {
-    method: 'GET',
-  });
+  try {
+    const response = await fetch(
+      `${supabaseUrl}/functions/v1/build-android-app?buildId=${buildId}`,
+      {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': anonKey,
+        },
+      }
+    );
 
-  if (error) {
-    console.error('Status API error:', error);
+    if (!response.ok) {
+      console.error('Failed to get build status:', response.status);
+      return null;
+    }
+
+    return await response.json() as BuildStatus;
+  } catch (error) {
+    console.error('Error getting build status:', error);
     return null;
   }
-
-  return projectData as BuildStatus;
 }
 
 export function fileToBase64(file: File): Promise<string> {
@@ -80,5 +90,41 @@ export function fileToBase64(file: File): Promise<string> {
     };
     reader.onerror = reject;
     reader.readAsDataURL(file);
+  });
+}
+
+// Poll for build status until complete
+export async function pollBuildStatus(
+  buildId: string,
+  onStatusUpdate: (status: BuildStatus) => void,
+  intervalMs: number = 5000,
+  maxAttempts: number = 120 // 10 minutes max
+): Promise<BuildStatus | null> {
+  let attempts = 0;
+
+  return new Promise((resolve) => {
+    const poll = async () => {
+      attempts++;
+      
+      const status = await getBuildStatus(buildId);
+      
+      if (status) {
+        onStatusUpdate(status);
+        
+        if (status.status === 'completed' || status.status === 'failed') {
+          resolve(status);
+          return;
+        }
+      }
+
+      if (attempts >= maxAttempts) {
+        resolve(null);
+        return;
+      }
+
+      setTimeout(poll, intervalMs);
+    };
+
+    poll();
   });
 }

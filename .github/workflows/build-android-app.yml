@@ -1,0 +1,676 @@
+name: Build Android App Bundle
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        description: 'Build ID from Supabase'
+        required: true
+        type: string
+      website_url:
+        description: 'Website URL to wrap'
+        required: true
+        type: string
+      app_name:
+        description: 'App display name'
+        required: true
+        type: string
+      package_name:
+        description: 'Android package name'
+        required: true
+        type: string
+      privacy_policy_url:
+        description: 'Privacy policy URL'
+        required: true
+        type: string
+      theme_color:
+        description: 'Theme color (hex)'
+        required: true
+        type: string
+      icon_url:
+        description: 'App icon URL'
+        required: false
+        type: string
+      callback_url:
+        description: 'Callback URL to notify on completion'
+        required: true
+        type: string
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Create Android project structure
+        run: |
+          mkdir -p android-build/app/src/main/java/$(echo "${{ inputs.package_name }}" | tr '.' '/')
+          mkdir -p android-build/app/src/main/res/values
+          mkdir -p android-build/app/src/main/res/drawable
+          mkdir -p android-build/app/src/main/res/mipmap-xxxhdpi
+          mkdir -p android-build/app/src/main/res/layout
+          mkdir -p android-build/app/src/main/res/xml
+
+      - name: Download app icon
+        if: ${{ inputs.icon_url != '' }}
+        run: |
+          curl -L "${{ inputs.icon_url }}" -o android-build/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png || echo "Failed to download icon, using default"
+
+      - name: Create default icon if needed
+        run: |
+          if [ ! -f android-build/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png ]; then
+            # Create a simple colored square as placeholder
+            convert -size 512x512 xc:"${{ inputs.theme_color }}" android-build/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png 2>/dev/null || echo "ImageMagick not available, icon may be missing"
+          fi
+
+      - name: Generate Android Manifest
+        run: |
+          cat > android-build/app/src/main/AndroidManifest.xml << 'MANIFEST_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+              package="${{ inputs.package_name }}">
+
+              <!-- Minimal permissions for Play Store compliance -->
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+              <application
+                  android:allowBackup="true"
+                  android:icon="@mipmap/ic_launcher"
+                  android:label="${{ inputs.app_name }}"
+                  android:roundIcon="@mipmap/ic_launcher"
+                  android:supportsRtl="true"
+                  android:theme="@style/Theme.WebViewApp"
+                  android:usesCleartextTraffic="true"
+                  android:networkSecurityConfig="@xml/network_security_config">
+                  
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:configChanges="orientation|screenSize|keyboardHidden"
+                      android:launchMode="singleTop">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+                  
+                  <activity
+                      android:name=".PrivacyPolicyActivity"
+                      android:exported="false"
+                      android:label="Privacy Policy" />
+              </application>
+          </manifest>
+          MANIFEST_EOF
+
+      - name: Generate MainActivity
+        run: |
+          PACKAGE_PATH=$(echo "${{ inputs.package_name }}" | tr '.' '/')
+          cat > android-build/app/src/main/java/${PACKAGE_PATH}/MainActivity.kt << 'KOTLIN_EOF'
+          package ${{ inputs.package_name }}
+
+          import android.annotation.SuppressLint
+          import android.content.Intent
+          import android.graphics.Bitmap
+          import android.net.ConnectivityManager
+          import android.net.NetworkCapabilities
+          import android.net.Uri
+          import android.os.Bundle
+          import android.view.KeyEvent
+          import android.view.Menu
+          import android.view.MenuItem
+          import android.view.View
+          import android.webkit.*
+          import android.widget.ProgressBar
+          import android.widget.TextView
+          import androidx.appcompat.app.AppCompatActivity
+          import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+
+          class MainActivity : AppCompatActivity() {
+              
+              private lateinit var webView: WebView
+              private lateinit var progressBar: ProgressBar
+              private lateinit var offlineLayout: View
+              private lateinit var retryButton: View
+              private lateinit var errorText: TextView
+              
+              private val websiteUrl = "${{ inputs.website_url }}"
+              private var isLoading = true
+
+              @SuppressLint("SetJavaScriptEnabled")
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  // Install splash screen before super.onCreate()
+                  val splashScreen = installSplashScreen()
+                  splashScreen.setKeepOnScreenCondition { isLoading }
+                  
+                  super.onCreate(savedInstanceState)
+                  setContentView(R.layout.activity_main)
+                  
+                  webView = findViewById(R.id.webView)
+                  progressBar = findViewById(R.id.progressBar)
+                  offlineLayout = findViewById(R.id.offlineLayout)
+                  retryButton = findViewById(R.id.retryButton)
+                  errorText = findViewById(R.id.errorText)
+                  
+                  setupWebView()
+                  
+                  retryButton.setOnClickListener {
+                      loadWebsite()
+                  }
+                  
+                  if (isNetworkAvailable()) {
+                      loadWebsite()
+                  } else {
+                      showOfflineScreen()
+                  }
+              }
+
+              @SuppressLint("SetJavaScriptEnabled")
+              private fun setupWebView() {
+                  webView.settings.apply {
+                      javaScriptEnabled = true
+                      domStorageEnabled = true
+                      databaseEnabled = true
+                      cacheMode = WebSettings.LOAD_DEFAULT
+                      setSupportZoom(true)
+                      builtInZoomControls = true
+                      displayZoomControls = false
+                      useWideViewPort = true
+                      loadWithOverviewMode = true
+                      mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                  }
+                  
+                  webView.webViewClient = object : WebViewClient() {
+                      override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                          super.onPageStarted(view, url, favicon)
+                          progressBar.visibility = View.VISIBLE
+                          offlineLayout.visibility = View.GONE
+                      }
+                      
+                      override fun onPageFinished(view: WebView?, url: String?) {
+                          super.onPageFinished(view, url)
+                          progressBar.visibility = View.GONE
+                          isLoading = false
+                      }
+                      
+                      override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
+                          super.onReceivedError(view, request, error)
+                          if (request?.isForMainFrame == true) {
+                              showOfflineScreen("Unable to load page. Please check your connection.")
+                          }
+                      }
+                      
+                      override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                          val url = request?.url?.toString() ?: return false
+                          
+                          // Open external links in browser
+                          return if (!url.startsWith(websiteUrl) && (url.startsWith("http://") || url.startsWith("https://"))) {
+                              startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                              true
+                          } else {
+                              false
+                          }
+                      }
+                  }
+                  
+                  webView.webChromeClient = object : WebChromeClient() {
+                      override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                          progressBar.progress = newProgress
+                      }
+                  }
+              }
+              
+              private fun loadWebsite() {
+                  if (isNetworkAvailable()) {
+                      offlineLayout.visibility = View.GONE
+                      webView.visibility = View.VISIBLE
+                      webView.loadUrl(websiteUrl)
+                  } else {
+                      showOfflineScreen()
+                  }
+              }
+              
+              private fun showOfflineScreen(message: String = "No internet connection. Please check your network and try again.") {
+                  isLoading = false
+                  webView.visibility = View.GONE
+                  offlineLayout.visibility = View.VISIBLE
+                  errorText.text = message
+                  progressBar.visibility = View.GONE
+              }
+              
+              private fun isNetworkAvailable(): Boolean {
+                  val connectivityManager = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+                  val network = connectivityManager.activeNetwork ?: return false
+                  val capabilities = connectivityManager.getNetworkCapabilities(network) ?: return false
+                  return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+              }
+              
+              override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+                  if (keyCode == KeyEvent.KEYCODE_BACK && webView.canGoBack()) {
+                      webView.goBack()
+                      return true
+                  }
+                  return super.onKeyDown(keyCode, event)
+              }
+              
+              override fun onCreateOptionsMenu(menu: Menu): Boolean {
+                  menuInflater.inflate(R.menu.main_menu, menu)
+                  return true
+              }
+              
+              override fun onOptionsItemSelected(item: MenuItem): Boolean {
+                  return when (item.itemId) {
+                      R.id.action_privacy -> {
+                          startActivity(Intent(this, PrivacyPolicyActivity::class.java))
+                          true
+                      }
+                      R.id.action_refresh -> {
+                          webView.reload()
+                          true
+                      }
+                      else -> super.onOptionsItemSelected(item)
+                  }
+              }
+          }
+          KOTLIN_EOF
+
+      - name: Generate PrivacyPolicyActivity
+        run: |
+          PACKAGE_PATH=$(echo "${{ inputs.package_name }}" | tr '.' '/')
+          cat > android-build/app/src/main/java/${PACKAGE_PATH}/PrivacyPolicyActivity.kt << 'KOTLIN_EOF'
+          package ${{ inputs.package_name }}
+
+          import android.annotation.SuppressLint
+          import android.os.Bundle
+          import android.webkit.WebView
+          import android.webkit.WebViewClient
+          import androidx.appcompat.app.AppCompatActivity
+
+          class PrivacyPolicyActivity : AppCompatActivity() {
+              
+              private val privacyPolicyUrl = "${{ inputs.privacy_policy_url }}"
+
+              @SuppressLint("SetJavaScriptEnabled")
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContentView(R.layout.activity_privacy_policy)
+                  
+                  supportActionBar?.setDisplayHomeAsUpEnabled(true)
+                  
+                  val webView = findViewById<WebView>(R.id.privacyWebView)
+                  webView.settings.javaScriptEnabled = true
+                  webView.webViewClient = WebViewClient()
+                  webView.loadUrl(privacyPolicyUrl)
+              }
+              
+              override fun onSupportNavigateUp(): Boolean {
+                  finish()
+                  return true
+              }
+          }
+          KOTLIN_EOF
+
+      - name: Generate layout files
+        run: |
+          # Main activity layout
+          cat > android-build/app/src/main/res/layout/activity_main.xml << 'LAYOUT_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent">
+
+              <WebView
+                  android:id="@+id/webView"
+                  android:layout_width="match_parent"
+                  android:layout_height="match_parent" />
+
+              <ProgressBar
+                  android:id="@+id/progressBar"
+                  style="@style/Widget.AppCompat.ProgressBar.Horizontal"
+                  android:layout_width="match_parent"
+                  android:layout_height="4dp"
+                  android:layout_gravity="top"
+                  android:indeterminate="false"
+                  android:max="100"
+                  android:visibility="gone" />
+
+              <LinearLayout
+                  android:id="@+id/offlineLayout"
+                  android:layout_width="match_parent"
+                  android:layout_height="match_parent"
+                  android:background="?android:colorBackground"
+                  android:gravity="center"
+                  android:orientation="vertical"
+                  android:padding="32dp"
+                  android:visibility="gone">
+
+                  <ImageView
+                      android:layout_width="120dp"
+                      android:layout_height="120dp"
+                      android:src="@drawable/ic_offline"
+                      android:contentDescription="@string/offline_icon" />
+
+                  <TextView
+                      android:id="@+id/errorText"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="24dp"
+                      android:gravity="center"
+                      android:text="@string/offline_message"
+                      android:textSize="16sp" />
+
+                  <Button
+                      android:id="@+id/retryButton"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="24dp"
+                      android:text="@string/retry" />
+              </LinearLayout>
+          </FrameLayout>
+          LAYOUT_EOF
+
+          # Privacy policy activity layout
+          cat > android-build/app/src/main/res/layout/activity_privacy_policy.xml << 'PRIVACY_LAYOUT_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <WebView xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/privacyWebView"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent" />
+          PRIVACY_LAYOUT_EOF
+
+      - name: Generate resource files
+        run: |
+          # Extract RGB values from hex color
+          THEME_COLOR="${{ inputs.theme_color }}"
+          
+          # strings.xml
+          cat > android-build/app/src/main/res/values/strings.xml << STRINGS_EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">${{ inputs.app_name }}</string>
+              <string name="offline_message">No internet connection. Please check your network and try again.</string>
+              <string name="retry">Try Again</string>
+              <string name="offline_icon">Offline icon</string>
+              <string name="privacy_policy">Privacy Policy</string>
+              <string name="refresh">Refresh</string>
+          </resources>
+          STRINGS_EOF
+
+          # colors.xml
+          cat > android-build/app/src/main/res/values/colors.xml << COLORS_EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="primary">${THEME_COLOR}</color>
+              <color name="primary_dark">${THEME_COLOR}</color>
+              <color name="accent">${THEME_COLOR}</color>
+              <color name="white">#FFFFFF</color>
+              <color name="black">#000000</color>
+          </resources>
+          COLORS_EOF
+
+          # themes.xml
+          cat > android-build/app/src/main/res/values/themes.xml << 'THEMES_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="Theme.WebViewApp" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+                  <item name="colorPrimary">@color/primary</item>
+                  <item name="colorPrimaryDark">@color/primary_dark</item>
+                  <item name="colorAccent">@color/accent</item>
+                  <item name="android:windowBackground">@color/white</item>
+              </style>
+              
+              <style name="Theme.WebViewApp.Splash" parent="Theme.SplashScreen">
+                  <item name="windowSplashScreenBackground">@color/primary</item>
+                  <item name="postSplashScreenTheme">@style/Theme.WebViewApp</item>
+              </style>
+          </resources>
+          THEMES_EOF
+
+      - name: Generate menu
+        run: |
+          mkdir -p android-build/app/src/main/res/menu
+          cat > android-build/app/src/main/res/menu/main_menu.xml << 'MENU_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <menu xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:app="http://schemas.android.com/apk/res-auto">
+              
+              <item
+                  android:id="@+id/action_refresh"
+                  android:icon="@android:drawable/ic_menu_rotate"
+                  android:title="@string/refresh"
+                  app:showAsAction="ifRoom" />
+                  
+              <item
+                  android:id="@+id/action_privacy"
+                  android:title="@string/privacy_policy"
+                  app:showAsAction="never" />
+          </menu>
+          MENU_EOF
+
+      - name: Generate offline icon drawable
+        run: |
+          cat > android-build/app/src/main/res/drawable/ic_offline.xml << 'DRAWABLE_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="120dp"
+              android:height="120dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#9E9E9E"
+                  android:pathData="M23.64,7c-0.45,-0.34 -4.93,-4 -11.64,-4 -1.5,0 -2.89,0.19 -4.15,0.48L18.18,13.8 23.64,7zM3.41,1.31L2,2.72l2.05,2.05C1.91,5.76 0.59,6.82 0.36,7l11.63,14.49 0.01,0.01 0.01,-0.01 3.9,-4.86 3.32,3.32 1.41,-1.41L3.41,1.31zM17.7,14.87L14.41,18 12,20.78 9.59,18 7.31,15.11l-3.09,-3.09C4.06,12.1 3.9,12.2 3.72,12.31L12,22.78l5.3,-6.6 -0.3,-0.31z" />
+          </vector>
+          DRAWABLE_EOF
+
+      - name: Generate network security config
+        run: |
+          cat > android-build/app/src/main/res/xml/network_security_config.xml << 'NETWORK_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <network-security-config>
+              <base-config cleartextTrafficPermitted="false">
+                  <trust-anchors>
+                      <certificates src="system" />
+                  </trust-anchors>
+              </base-config>
+          </network-security-config>
+          NETWORK_EOF
+
+      - name: Generate build.gradle (Project)
+        run: |
+          cat > android-build/build.gradle << 'GRADLE_PROJECT_EOF'
+          buildscript {
+              ext.kotlin_version = '1.9.22'
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+              dependencies {
+                  classpath 'com.android.tools.build:gradle:8.2.2'
+                  classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
+              }
+          }
+
+          allprojects {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+
+          task clean(type: Delete) {
+              delete rootProject.buildDir
+          }
+          GRADLE_PROJECT_EOF
+
+      - name: Generate build.gradle (App)
+        run: |
+          cat > android-build/app/build.gradle << 'GRADLE_APP_EOF'
+          plugins {
+              id 'com.android.application'
+              id 'kotlin-android'
+          }
+
+          android {
+              namespace '${{ inputs.package_name }}'
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId "${{ inputs.package_name }}"
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0.0"
+              }
+
+              buildTypes {
+                  release {
+                      minifyEnabled true
+                      shrinkResources true
+                      proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = '17'
+              }
+
+              bundle {
+                  language {
+                      enableSplit = true
+                  }
+                  density {
+                      enableSplit = true
+                  }
+                  abi {
+                      enableSplit = true
+                  }
+              }
+          }
+
+          dependencies {
+              implementation 'androidx.core:core-ktx:1.12.0'
+              implementation 'androidx.appcompat:appcompat:1.6.1'
+              implementation 'com.google.android.material:material:1.11.0'
+              implementation 'androidx.webkit:webkit:1.10.0'
+              implementation 'androidx.core:core-splashscreen:1.0.1'
+          }
+          GRADLE_APP_EOF
+
+      - name: Generate settings.gradle
+        run: |
+          cat > android-build/settings.gradle << 'SETTINGS_EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "WebViewApp"
+          include ':app'
+          SETTINGS_EOF
+
+      - name: Generate gradle.properties
+        run: |
+          cat > android-build/gradle.properties << 'PROPS_EOF'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          kotlin.code.style=official
+          android.nonTransitiveRClass=true
+          PROPS_EOF
+
+      - name: Generate proguard rules
+        run: |
+          cat > android-build/app/proguard-rules.pro << 'PROGUARD_EOF'
+          # Keep WebView JavaScript interface
+          -keepclassmembers class * {
+              @android.webkit.JavascriptInterface <methods>;
+          }
+          
+          # Keep activity classes
+          -keep class ${{ inputs.package_name }}.** { *; }
+          PROGUARD_EOF
+
+      - name: Setup Gradle Wrapper
+        run: |
+          cd android-build
+          gradle wrapper --gradle-version 8.5
+
+      - name: Make gradlew executable
+        run: chmod +x android-build/gradlew
+
+      - name: Build Android App Bundle
+        run: |
+          cd android-build
+          ./gradlew bundleRelease --no-daemon
+
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-bundle-${{ inputs.build_id }}
+          path: android-build/app/build/outputs/bundle/release/*.aab
+          retention-days: 7
+
+      - name: Get AAB file path
+        id: aab-path
+        run: |
+          AAB_PATH=$(find android-build/app/build/outputs/bundle/release -name "*.aab" | head -1)
+          echo "aab_path=$AAB_PATH" >> $GITHUB_OUTPUT
+          echo "Found AAB at: $AAB_PATH"
+
+      - name: Create Release
+        id: create_release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: build-${{ inputs.build_id }}
+          name: App Build ${{ inputs.build_id }}
+          body: |
+            Android App Bundle for ${{ inputs.app_name }}
+            
+            - Package: ${{ inputs.package_name }}
+            - Website: ${{ inputs.website_url }}
+            - Build ID: ${{ inputs.build_id }}
+          files: ${{ steps.aab-path.outputs.aab_path }}
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Notify callback URL
+        if: always()
+        run: |
+          STATUS="${{ job.status }}"
+          DOWNLOAD_URL=""
+          
+          if [ "$STATUS" == "success" ]; then
+            DOWNLOAD_URL="https://github.com/${{ github.repository }}/releases/download/build-${{ inputs.build_id }}/app-release.aab"
+          fi
+          
+          curl -X POST "${{ inputs.callback_url }}" \
+            -H "Content-Type: application/json" \
+            -d "{\"build_id\": \"${{ inputs.build_id }}\", \"status\": \"$STATUS\", \"download_url\": \"$DOWNLOAD_URL\"}" \
+            || echo "Failed to notify callback"
