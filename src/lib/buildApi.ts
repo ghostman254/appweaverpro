@@ -16,6 +16,7 @@ export interface BuildResponse {
   message?: string;
   errors?: string[];
   status?: 'pending' | 'building' | 'completed' | 'failed';
+  mode?: 'simulated' | 'github';
 }
 
 export interface BuildStatus {
