@@ -54,6 +54,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
+        id: setup_jdk
         run: |
           sudo apt-get update
           sudo apt-get install -y openjdk-17-jdk
@@ -79,6 +80,7 @@ jobs:
           java -version
 
       - name: Setup Android SDK
+        id: setup_android
         uses: android-actions/setup-android@v3
 
       - name: Create Android project structure
@@ -643,6 +645,7 @@ jobs:
           PROGUARD_EOF
 
       - name: Setup Gradle Wrapper
+        id: setup_gradle_wrapper
         run: |
           cd android-build
           gradle wrapper --gradle-version 8.5
@@ -651,9 +654,11 @@ jobs:
         run: chmod +x android-build/gradlew
 
       - name: Build Android App Bundle
+        id: build_aab
         run: |
           cd android-build
-          ./gradlew bundleRelease --no-daemon
+          set -o pipefail
+          ./gradlew bundleRelease --no-daemon 2>&1 | tee gradle-build.log
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4
@@ -698,42 +703,46 @@ jobs:
           if [ "$STATUS" == "success" ]; then
             DOWNLOAD_URL="https://github.com/${{ github.repository }}/releases/download/build-${{ inputs.build_id }}/app-release.aab"
           else
-            # Capture the most recent error from the Gradle build log if it exists
-            if [ -f "android-build/app/build/outputs/logs/manifest-merger-release-report.txt" ]; then
-              ERROR_EXCERPT=$(tail -20 "android-build/app/build/outputs/logs/manifest-merger-release-report.txt" 2>/dev/null | head -5 || echo "")
-            fi
-            
-            # Check Gradle output for common errors
-            if [ -d "android-build" ]; then
-              GRADLE_ERROR=$(find android-build -name "*.log" -exec grep -l "FAILURE\|error:" {} \; 2>/dev/null | head -1)
-              if [ -n "$GRADLE_ERROR" ]; then
-                ERROR_EXCERPT=$(grep -A 3 "FAILURE\|error:" "$GRADLE_ERROR" 2>/dev/null | head -10 || echo "Gradle build error")
-              fi
-            fi
-            
-            # Determine which step likely failed based on context
-            if echo "$ERROR_EXCERPT" | grep -qi "jdk\|java\|javac"; then
-              ERROR_STEP="JDK Setup"
-            elif echo "$ERROR_EXCERPT" | grep -qi "android sdk\|sdk manager"; then
-              ERROR_STEP="Android SDK Setup"
-            elif echo "$ERROR_EXCERPT" | grep -qi "gradle\|bundleRelease\|assemble"; then
+            # Identify the first failed step (more accurate than heuristics)
+            if [ "${{ steps.setup_jdk.outcome }}" == "failure" ]; then
+              ERROR_STEP="Set up JDK 17"
+            elif [ "${{ steps.setup_android.outcome }}" == "failure" ]; then
+              ERROR_STEP="Setup Android SDK"
+            elif [ "${{ steps.setup_gradle_wrapper.outcome }}" == "failure" ]; then
+              ERROR_STEP="Setup Gradle Wrapper"
+            elif [ "${{ steps.build_aab.outcome }}" == "failure" ]; then
               ERROR_STEP="Build Android App Bundle"
-            elif echo "$ERROR_EXCERPT" | grep -qi "release\|upload\|artifact"; then
-              ERROR_STEP="Upload/Release"
+            elif [ "${{ steps.create_release.outcome }}" == "failure" ]; then
+              ERROR_STEP="Create Release"
             else
               ERROR_STEP="Build Process"
             fi
-            
-            # If no specific error found, provide generic info
+
+            # Prefer a concise excerpt from Gradle output (when the build step is what failed)
+            if [ "${{ steps.build_aab.outcome }}" == "failure" ] && [ -f "android-build/gradle-build.log" ]; then
+              FAIL_LINE=$(grep -n -m1 "FAILURE: Build failed with an exception" android-build/gradle-build.log | cut -d: -f1 || true)
+              if [ -n "$FAIL_LINE" ]; then
+                START=$((FAIL_LINE))
+                END=$((FAIL_LINE+60))
+                ERROR_EXCERPT=$(sed -n "${START},${END}p" android-build/gradle-build.log)
+              else
+                ERROR_EXCERPT=$(tail -n 80 android-build/gradle-build.log)
+              fi
+            fi
+
+            # Fallback when we don't have a Gradle log excerpt
             if [ -z "$ERROR_EXCERPT" ]; then
-              ERROR_EXCERPT="The build failed. Check the GitHub Actions logs for details: https://github.com/${{ github.repository }}/actions"
+              ERROR_EXCERPT="The build failed. Open the run logs for full details: https://github.com/${{ github.repository }}/actions"
             fi
           fi
-          
-          # Escape JSON special characters in error excerpt
-          ERROR_EXCERPT_ESCAPED=$(echo "$ERROR_EXCERPT" | tr '\n' ' ' | sed 's/"/\\"/g' | cut -c1-500)
-          
+
+          # JSON-encode strings safely (preserves newlines for better UI display)
+          STATUS_JSON=$(printf '%s' "$STATUS" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')
+          DOWNLOAD_URL_JSON=$(printf '%s' "$DOWNLOAD_URL" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')
+          ERROR_STEP_JSON=$(printf '%s' "$ERROR_STEP" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')
+          ERROR_EXCERPT_JSON=$(printf '%s' "$ERROR_EXCERPT" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()[:500]))')
+
           curl -X POST "${{ inputs.callback_url }}" \
             -H "Content-Type: application/json" \
-            -d "{\"build_id\": \"${{ inputs.build_id }}\", \"status\": \"$STATUS\", \"download_url\": \"$DOWNLOAD_URL\", \"error_step\": \"$ERROR_STEP\", \"error_excerpt\": \"$ERROR_EXCERPT_ESCAPED\"}" \
+            -d "{\"build_id\": \"${{ inputs.build_id }}\", \"status\": $STATUS_JSON, \"download_url\": $DOWNLOAD_URL_JSON, \"error_step\": $ERROR_STEP_JSON, \"error_excerpt\": $ERROR_EXCERPT_JSON}" \
             || echo "Failed to notify callback"
