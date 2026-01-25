@@ -708,11 +708,32 @@ jobs:
           echo "Using Gradle command: ${GRADLE_CMD}"
           ${GRADLE_CMD} bundleRelease --no-daemon 2>&1 | tee gradle-build.log
 
+      - name: Build APK
+        id: build_apk
+        run: |
+          cd android-build
+          set -o pipefail
+          GRADLE_VERSION="${GRADLE_VERSION:-8.5}"
+          if [ -x ./gradlew ]; then
+            GRADLE_CMD="./gradlew"
+          else
+            GRADLE_CMD="./gradle-${GRADLE_VERSION}/bin/gradle"
+          fi
+          echo "Building APK..."
+          ${GRADLE_CMD} assembleRelease --no-daemon 2>&1 | tee gradle-apk-build.log
+
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-bundle-${{ inputs.build_id }}
           path: android-build/app/build/outputs/bundle/release/*.aab
+          retention-days: 7
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-apk-${{ inputs.build_id }}
+          path: android-build/app/build/outputs/apk/release/*.apk
           retention-days: 7
 
       - name: Get AAB file path
@@ -722,6 +743,13 @@ jobs:
           echo "aab_path=$AAB_PATH" >> $GITHUB_OUTPUT
           echo "Found AAB at: $AAB_PATH"
 
+      - name: Get APK file path
+        id: apk-path
+        run: |
+          APK_PATH=$(find android-build/app/build/outputs/apk/release -name "*.apk" | head -1)
+          echo "apk_path=$APK_PATH" >> $GITHUB_OUTPUT
+          echo "Found APK at: $APK_PATH"
+
       - name: Create Release
         id: create_release
         uses: softprops/action-gh-release@v1
@@ -729,12 +757,18 @@ jobs:
           tag_name: build-${{ inputs.build_id }}
           name: App Build ${{ inputs.build_id }}
           body: |
-            Android App Bundle for ${{ inputs.app_name }}
+            Android App Bundle & APK for ${{ inputs.app_name }}
             
             - Package: ${{ inputs.package_name }}
             - Website: ${{ inputs.website_url }}
             - Build ID: ${{ inputs.build_id }}
-          files: ${{ steps.aab-path.outputs.aab_path }}
+            
+            **Downloads:**
+            - `.aab` - For Google Play Store submission
+            - `.apk` - For direct installation on devices
+          files: |
+            ${{ steps.aab-path.outputs.aab_path }}
+            ${{ steps.apk-path.outputs.apk_path }}
           draft: false
           prerelease: false
         env:
