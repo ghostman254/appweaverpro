@@ -516,6 +516,27 @@ jobs:
           </network-security-config>
           NETWORK_EOF
 
+      - name: Generate settings.gradle
+        run: |
+          cat > android-build/settings.gradle << 'SETTINGS_GRADLE_EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "WebViewApp"
+          include ':app'
+          SETTINGS_GRADLE_EOF
+
       - name: Generate build.gradle (Project)
         run: |
           cat > android-build/build.gradle << 'GRADLE_PROJECT_EOF'
