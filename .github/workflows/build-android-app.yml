@@ -557,6 +557,14 @@ jobs:
           }
           GRADLE_PROJECT_EOF
 
+      - name: Generate debug keystore
+        run: |
+          mkdir -p android-build/app
+          keytool -genkey -v -keystore android-build/app/debug.keystore \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Debug, OU=Debug, O=Debug, L=Debug, S=Debug, C=US"
+
       - name: Generate build.gradle (App)
         run: |
           cat > android-build/app/build.gradle << 'GRADLE_APP_EOF'
@@ -577,10 +585,20 @@ jobs:
                   versionName "1.0.0"
               }
 
+              signingConfigs {
+                  release {
+                      storeFile file('debug.keystore')
+                      storePassword 'android'
+                      keyAlias 'androiddebugkey'
+                      keyPassword 'android'
+                  }
+              }
+
               buildTypes {
                   release {
                       minifyEnabled true
                       shrinkResources true
+                      signingConfig signingConfigs.release
                       proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
                   }
               }
