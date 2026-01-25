@@ -57,7 +57,7 @@ jobs:
         id: setup_jdk
         run: |
           sudo apt-get update
-          sudo apt-get install -y openjdk-17-jdk
+          sudo apt-get install -y openjdk-17-jdk unzip
           echo "Available JVMs:" 
           ls -la /usr/lib/jvm || true
 
@@ -647,8 +647,20 @@ jobs:
       - name: Setup Gradle Wrapper
         id: setup_gradle_wrapper
         run: |
+          set -euo pipefail
           cd android-build
-          gradle wrapper --gradle-version 8.5
+
+          # The runner does not reliably have a compatible `gradle` binary installed.
+          # Bootstrap a known-good Gradle distribution first, then generate the wrapper.
+          GRADLE_VERSION="8.5"
+          echo "Bootstrapping Gradle ${GRADLE_VERSION} to generate wrapper..."
+
+          curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip" -o gradle.zip
+          unzip -q gradle.zip
+          rm -f gradle.zip
+
+          "./gradle-${GRADLE_VERSION}/bin/gradle" --version
+          "./gradle-${GRADLE_VERSION}/bin/gradle" wrapper --gradle-version "${GRADLE_VERSION}" --distribution-type bin --no-daemon
 
       - name: Make gradlew executable
         run: chmod +x android-build/gradlew
