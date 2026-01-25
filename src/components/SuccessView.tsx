@@ -16,9 +16,18 @@ const CHECKLIST_ITEMS = [
 ];
 
 export function SuccessView({ formData, downloadUrl, onReset }: SuccessViewProps) {
-  const handleDownload = () => {
+  // Derive APK URL from AAB URL
+  const apkDownloadUrl = downloadUrl?.replace('.aab', '.apk');
+
+  const handleDownloadAab = () => {
     if (downloadUrl) {
       window.open(downloadUrl, '_blank');
+    }
+  };
+
+  const handleDownloadApk = () => {
+    if (apkDownloadUrl) {
+      window.open(apkDownloadUrl, '_blank');
     }
   };
 
@@ -30,26 +39,44 @@ export function SuccessView({ formData, downloadUrl, onReset }: SuccessViewProps
           <CheckCircle className="w-10 h-10 text-primary-foreground" />
         </div>
         <h2 className="text-2xl font-bold text-foreground mb-2">
-          App Bundle Ready!
+          App Build Ready!
         </h2>
         <p className="text-muted-foreground max-w-md mx-auto">
-          Your Play Store-compliant Android App Bundle has been generated successfully.
+          Your Android App Bundle and APK have been generated successfully.
         </p>
       </div>
 
       {/* Download section */}
       <div className="bg-card rounded-xl border border-border p-6 mb-6">
-        <div className="flex flex-col sm:flex-row items-center gap-4">
-          <div className="flex-1">
-            <h3 className="font-semibold text-foreground mb-1">Download Your App</h3>
-            <p className="text-sm text-muted-foreground">
-              {formData.packageName}.aab
-            </p>
+        <h3 className="font-semibold text-foreground mb-4">Download Your App</h3>
+        <div className="space-y-4">
+          {/* AAB Download */}
+          <div className="flex flex-col sm:flex-row items-center gap-4 p-4 bg-muted/50 rounded-lg">
+            <div className="flex-1">
+              <p className="font-medium text-foreground">Android App Bundle (.aab)</p>
+              <p className="text-sm text-muted-foreground">
+                For Google Play Store submission
+              </p>
+            </div>
+            <Button variant="hero" size="lg" onClick={handleDownloadAab}>
+              <Download className="w-5 h-5" />
+              Download .aab
+            </Button>
           </div>
-          <Button variant="hero" size="lg" onClick={handleDownload}>
-            <Download className="w-5 h-5" />
-            Download .aab
-          </Button>
+          
+          {/* APK Download */}
+          <div className="flex flex-col sm:flex-row items-center gap-4 p-4 bg-muted/50 rounded-lg">
+            <div className="flex-1">
+              <p className="font-medium text-foreground">APK File (.apk)</p>
+              <p className="text-sm text-muted-foreground">
+                For direct installation on devices
+              </p>
+            </div>
+            <Button variant="outline" size="lg" onClick={handleDownloadApk}>
+              <Download className="w-5 h-5" />
+              Download .apk
+            </Button>
+          </div>
         </div>
       </div>
 
