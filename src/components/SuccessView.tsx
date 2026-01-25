@@ -17,8 +17,8 @@ const CHECKLIST_ITEMS = [
 
 export function SuccessView({ formData, downloadUrl, onReset }: SuccessViewProps) {
   // Derive APK URL from AAB URL
-  // The AAB is named "app-release.aab" and the APK is named "app-release-unsigned.apk"
-  const apkDownloadUrl = downloadUrl?.replace('app-release.aab', 'app-release-unsigned.apk');
+  // Both AAB and APK are named with "app-release" prefix (APK is now signed)
+  const apkDownloadUrl = downloadUrl?.replace('.aab', '.apk');
 
   const handleDownloadAab = () => {
     if (downloadUrl) {
