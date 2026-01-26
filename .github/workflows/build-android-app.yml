@@ -853,7 +853,14 @@ jobs:
           ERROR_STEP_JSON=$(printf '%s' "$ERROR_STEP" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')
           ERROR_EXCERPT_JSON=$(printf '%s' "$ERROR_EXCERPT" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()[:500]))')
 
+          # Build the JSON payload
+          PAYLOAD="{\"build_id\": \"${{ inputs.build_id }}\", \"status\": $STATUS_JSON, \"download_url\": $DOWNLOAD_URL_JSON, \"error_step\": $ERROR_STEP_JSON, \"error_excerpt\": $ERROR_EXCERPT_JSON}"
+          
+          # Generate HMAC-SHA256 signature
+          SIGNATURE=$(printf '%s' "$PAYLOAD" | openssl dgst -sha256 -hmac "${{ secrets.CALLBACK_SECRET }}" | sed 's/^.* //')
+          
           curl -X POST "${{ inputs.callback_url }}" \
             -H "Content-Type: application/json" \
-            -d "{\"build_id\": \"${{ inputs.build_id }}\", \"status\": $STATUS_JSON, \"download_url\": $DOWNLOAD_URL_JSON, \"error_step\": $ERROR_STEP_JSON, \"error_excerpt\": $ERROR_EXCERPT_JSON}" \
+            -H "X-Signature: sha256=$SIGNATURE" \
+            -d "$PAYLOAD" \
             || echo "Failed to notify callback"
