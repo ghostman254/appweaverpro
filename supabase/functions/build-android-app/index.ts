@@ -1,9 +1,51 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { crypto } from "https://deno.land/std@0.208.0/crypto/mod.ts";
+import { encodeHex } from "https://deno.land/std@0.208.0/encoding/hex.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+// Verify HMAC signature from GitHub callback
+async function verifySignature(payload: string, signature: string | null): Promise<boolean> {
+  const secret = Deno.env.get('CALLBACK_SECRET');
+  if (!secret) {
+    console.error('CALLBACK_SECRET not configured');
+    return false;
+  }
+
+  if (!signature || !signature.startsWith('sha256=')) {
+    console.error('Invalid or missing signature header');
+    return false;
+  }
+
+  const providedHash = signature.slice(7); // Remove 'sha256=' prefix
+  
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  
+  const signatureBytes = await crypto.subtle.sign('HMAC', key, encoder.encode(payload));
+  const expectedHash = encodeHex(new Uint8Array(signatureBytes));
+  
+  // Constant-time comparison to prevent timing attacks
+  if (providedHash.length !== expectedHash.length) {
+    return false;
+  }
+  
+  let result = 0;
+  for (let i = 0; i < providedHash.length; i++) {
+    result |= providedHash.charCodeAt(i) ^ expectedHash.charCodeAt(i);
+  }
+  
+  return result === 0;
+}
 
 interface BuildRequest {
   websiteUrl: string;
@@ -271,7 +313,24 @@ Deno.serve(async (req) => {
 
     // Handle build status callback from GitHub Actions
     if (req.method === 'POST' && url.pathname.endsWith('/callback')) {
-      const { build_id, status, download_url, error_step, error_excerpt } = await req.json();
+      // Get the raw body for signature verification
+      const bodyText = await req.text();
+      const signature = req.headers.get('X-Signature');
+      
+      // Verify HMAC signature
+      const isValid = await verifySignature(bodyText, signature);
+      if (!isValid) {
+        console.error('Invalid callback signature');
+        return new Response(
+          JSON.stringify({ error: 'Unauthorized' }),
+          { 
+            status: 401, 
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+          }
+        );
+      }
+      
+      const { build_id, status, download_url, error_step, error_excerpt } = JSON.parse(bodyText);
       
       const updateData: Record<string, unknown> = {
         status: status === 'success' ? 'completed' : 'failed',
