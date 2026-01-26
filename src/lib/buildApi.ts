@@ -7,6 +7,7 @@ export interface BuildRequest {
   privacyPolicyUrl: string;
   themeColor: string;
   iconBase64?: string;
+  userId?: string;
 }
 
 export interface BuildResponse {

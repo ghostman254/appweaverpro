@@ -54,6 +54,7 @@ interface BuildRequest {
   privacyPolicyUrl: string;
   themeColor: string;
   iconBase64?: string;
+  userId?: string;
 }
 
 interface ValidationResult {
@@ -430,6 +431,7 @@ Deno.serve(async (req) => {
           privacy_policy_url: body.privacyPolicyUrl,
           theme_color: body.themeColor,
           icon_url: iconUrl,
+          user_id: body.userId || null,
           status: 'pending',
           expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
         })
