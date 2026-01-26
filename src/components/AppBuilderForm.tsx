@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Globe, Package, Type, Shield, AlertCircle, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Globe, Package, Type, Shield, AlertCircle, Sparkles, CheckCircle2, LogIn } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { IconUpload } from '@/components/IconUpload';
@@ -10,11 +11,13 @@ import { BuildProgress, BuildError } from '@/components/BuildProgress';
 import { SuccessView } from '@/components/SuccessView';
 import { appFormSchema, generatePackageName, isPackageNameValid, type AppFormData } from '@/lib/validation';
 import { startBuild, fileToBase64, type BuildResponse } from '@/lib/buildApi';
+import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 
 type BuildState = 'form' | 'building' | 'success' | 'error';
 
 export function AppBuilderForm() {
+  const { user } = useAuth();
   const [buildState, setBuildState] = useState<BuildState>('form');
   const [submittedData, setSubmittedData] = useState<AppFormData | null>(null);
   const [appIcon, setAppIcon] = useState<File | null>(null);
@@ -94,6 +97,7 @@ export function AppBuilderForm() {
         privacyPolicyUrl: data.privacyPolicyUrl,
         themeColor: data.themeColor,
         iconBase64,
+        userId: user?.id,
       });
 
       setBuildPromise(promise);
@@ -332,6 +336,30 @@ export function AppBuilderForm() {
           </div>
         </div>
       </div>
+
+      {/* Login prompt for non-authenticated users */}
+      {!user && (
+        <div className="bg-muted/50 border border-border rounded-xl p-4">
+          <div className="flex items-start gap-3">
+            <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+              <LogIn className="w-4 h-4 text-primary" />
+            </div>
+            <div>
+              <h4 className="font-medium text-foreground text-sm mb-1">
+                Sign in for Build History
+              </h4>
+              <p className="text-xs text-muted-foreground mb-2">
+                Create an account to track your builds and download them later.
+              </p>
+              <Link to="/signup">
+                <Button variant="outline" size="sm">
+                  Create Account
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Submit button */}
       <Button
