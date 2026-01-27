@@ -19,7 +19,7 @@ export function HeroSection() {
 
           {/* Main heading */}
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground mb-6 leading-tight animate-fade-in text-balance">
-            Turn Your Website Into a
+            Weave Your Website Into a
             <span className="text-primary block mt-2">Play Store Ready App</span>
           </h1>
 

@@ -1,4 +1,4 @@
-import { Smartphone } from 'lucide-react';
+import logo from '@/assets/logo.png';
 
 export function Footer() {
   return (
@@ -6,14 +6,12 @@ export function Footer() {
       <div className="container mx-auto px-4">
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-              <Smartphone className="w-4 h-4 text-primary-foreground" />
-            </div>
-            <span className="font-semibold text-foreground">WebToApp</span>
+            <img src={logo} alt="App Weaver Pro" className="h-8 w-auto" />
+            <span className="font-semibold text-foreground">App Weaver <span className="text-accent">Pro</span></span>
           </div>
           
           <p className="text-sm text-muted-foreground text-center">
-            Convert any website to a Play Store-ready Android app. No coding required.
+            Weave your website into a Play Store-ready Android app. No coding required.
           </p>
           
           <div className="flex items-center gap-6">

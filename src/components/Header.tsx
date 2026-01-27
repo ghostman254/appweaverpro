@@ -1,17 +1,15 @@
 import { Link } from 'react-router-dom';
-import { Smartphone } from 'lucide-react';
 import { UserMenu } from './UserMenu';
+import logo from '@/assets/logo.png';
 
 export function Header() {
   return (
     <header className="border-b border-border bg-card/80 backdrop-blur-sm sticky top-0 z-50">
       <div className="container mx-auto px-4 h-16 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-md">
-            <Smartphone className="w-5 h-5 text-primary-foreground" />
-          </div>
+          <img src={logo} alt="App Weaver Pro" className="h-10 w-auto" />
           <div>
-            <h1 className="font-bold text-lg text-foreground">WebToApp</h1>
+            <h1 className="font-bold text-lg text-foreground">App Weaver <span className="text-accent">Pro</span></h1>
             <p className="text-xs text-muted-foreground">Android App Builder</p>
           </div>
         </Link>
