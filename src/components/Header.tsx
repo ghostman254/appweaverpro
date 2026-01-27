@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { UserMenu } from './UserMenu';
+import { ThemeToggle } from './ThemeToggle';
 import logo from '@/assets/logo.png';
 
 export function Header() {
@@ -13,7 +14,7 @@ export function Header() {
             <p className="text-xs text-muted-foreground">Android App Builder</p>
           </div>
         </Link>
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-4">
           <nav className="hidden md:flex items-center gap-6">
             <a href="#features" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
               Features
@@ -22,6 +23,7 @@ export function Header() {
               How it Works
             </a>
           </nav>
+          <ThemeToggle />
           <UserMenu />
         </div>
       </div>
