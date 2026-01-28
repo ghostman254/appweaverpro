@@ -289,13 +289,19 @@ For now, this demonstrates the complete flow:
     return { success: false, error: 'Failed to upload build artifact' };
   }
 
-  const { data: urlData } = supabase.storage
+  // Create signed URL for secure download (valid for 24 hours)
+  const { data: signedData, error: signError } = await supabase.storage
     .from('app-bundles')
-    .getPublicUrl(filePath);
+    .createSignedUrl(filePath, 86400); // 24 hours
+
+  if (signError || !signedData) {
+    console.error('Failed to create signed URL:', signError);
+    return { success: false, error: 'Failed to generate download link' };
+  }
 
   return {
     success: true,
-    downloadUrl: urlData.publicUrl
+    downloadUrl: signedData.signedUrl
   };
 }
 
@@ -383,6 +389,29 @@ Deno.serve(async (req) => {
             headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
           }
         );
+      }
+
+      // Rate limiting: Check if user has exceeded build limit (5 builds per hour)
+      if (body.userId) {
+        const oneHourAgo = new Date(Date.now() - 3600000).toISOString();
+        const { count, error: countError } = await supabase
+          .from('app_builds')
+          .select('*', { count: 'exact', head: true })
+          .eq('user_id', body.userId)
+          .gte('created_at', oneHourAgo);
+
+        if (!countError && count !== null && count >= 5) {
+          return new Response(
+            JSON.stringify({ 
+              success: false, 
+              errors: ['Rate limit exceeded. Maximum 5 builds per hour. Please try again later.'] 
+            }),
+            { 
+              status: 429, 
+              headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+            }
+          );
+        }
       }
 
       // Check website reachability
