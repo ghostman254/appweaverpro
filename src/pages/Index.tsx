@@ -3,6 +3,7 @@ import { HeroSection } from '@/components/HeroSection';
 import { AppBuilderForm } from '@/components/AppBuilderForm';
 import { FeaturesSection } from '@/components/FeaturesSection';
 import { Footer } from '@/components/Footer';
+import { PaymentGate } from '@/components/PaymentGate';
 
 const Index = () => {
   return (
@@ -25,7 +26,9 @@ const Index = () => {
                 </p>
               </div>
               
-              <AppBuilderForm />
+              <PaymentGate>
+                <AppBuilderForm />
+              </PaymentGate>
             </div>
           </div>
         </section>
