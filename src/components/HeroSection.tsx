@@ -1,4 +1,5 @@
 import { ArrowDown, Smartphone, Shield, Zap } from 'lucide-react';
+import { TypeWriter } from './TypeWriter';
 
 export function HeroSection() {
   return (
@@ -19,7 +20,9 @@ export function HeroSection() {
 
           {/* Main heading */}
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground mb-6 leading-tight animate-fade-in text-balance">
-            Weave Your Website Into a
+            Weave Your{' '}
+            <TypeWriter words={['website', 'vibe coded projects']} />
+            {' '}Into a
             <span className="text-primary block mt-2">Play Store Ready App</span>
           </h1>
 
