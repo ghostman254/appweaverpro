@@ -106,18 +106,25 @@ export function PaymentGate({ children }: PaymentGateProps) {
 
       {/* Payment button */}
       <div className="text-center space-y-4">
-        <a
-          href={`${PAYMENT_LINK}?user_id=${user.id}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-block"
+        <Button 
+          variant="hero" 
+          size="xl" 
+          className="gap-2"
+          onClick={() => {
+            const width = 500;
+            const height = 700;
+            const left = window.screenX + (window.outerWidth - width) / 2;
+            const top = window.screenY + (window.outerHeight - height) / 2;
+            window.open(
+              `${PAYMENT_LINK}?user_id=${user.id}`,
+              'PaymentWindow',
+              `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`
+            );
+          }}
         >
-          <Button variant="hero" size="xl" className="gap-2">
-            <CreditCard className="w-5 h-5" />
-            Pay Now to Unlock
-            <ExternalLink className="w-4 h-4" />
-          </Button>
-        </a>
+          <CreditCard className="w-5 h-5" />
+          Pay Now to Unlock
+        </Button>
         
         <p className="text-xs text-muted-foreground">
           After payment, return here and your access will be activated automatically.
