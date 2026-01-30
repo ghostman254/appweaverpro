@@ -1,13 +1,14 @@
 import { PhoneMockup } from './PhoneMockup';
 import { DesktopMockup } from './DesktopMockup';
 import { ArrowRight, Globe, Smartphone, Check, Loader2 } from 'lucide-react';
+import { ParallaxOrb } from './ParallaxOrb';
 
 export function ShowcaseSection() {
   return (
     <section className="relative py-16 md:py-24 bg-gradient-to-b from-muted/30 to-background overflow-hidden">
-      {/* Decorative glass orbs */}
-      <div className="absolute top-1/4 right-0 w-96 h-96 rounded-full bg-primary/20 blur-3xl animate-orb-2" />
-      <div className="absolute bottom-0 left-1/4 w-80 h-80 rounded-full bg-accent/18 blur-3xl animate-orb-1" />
+      {/* Decorative parallax orbs */}
+      <ParallaxOrb className="top-1/4 right-0 w-96 h-96 bg-primary/20 animate-orb-2" speed={0.15} direction="down" />
+      <ParallaxOrb className="bottom-0 left-1/4 w-80 h-80 bg-accent/18 animate-orb-1" speed={0.1} direction="up" />
       <div className="container mx-auto px-4 relative z-10">
         <div className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">

@@ -1,13 +1,14 @@
 import { ArrowDown, Smartphone, Shield, Zap } from 'lucide-react';
 import { TypeWriter } from './TypeWriter';
 import { Button } from './ui/button';
+import { ParallaxOrb } from './ParallaxOrb';
 
 export function HeroSection() {
   return (
     <section className="relative pt-28 pb-16 md:pt-36 md:pb-24 overflow-hidden bg-gradient-to-br from-primary/5 via-background to-accent/5">
-      {/* Decorative glass orbs */}
-      <div className="absolute top-20 left-10 w-72 h-72 rounded-full bg-primary/25 blur-3xl animate-orb-1" />
-      <div className="absolute bottom-10 right-10 w-[28rem] h-[28rem] rounded-full bg-accent/20 blur-3xl animate-orb-2" />
+      {/* Decorative parallax orbs */}
+      <ParallaxOrb className="top-20 left-10 w-72 h-72 bg-primary/25 animate-orb-1" speed={0.1} direction="up" />
+      <ParallaxOrb className="bottom-10 right-10 w-[28rem] h-[28rem] bg-accent/20 animate-orb-2" speed={0.2} direction="down" />
 
       <div className="container mx-auto px-4 relative z-10">
         <div className="max-w-3xl mx-auto text-center">

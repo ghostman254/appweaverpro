@@ -1,6 +1,7 @@
 import { PhoneMockup } from './PhoneMockup';
 import { Globe, Settings, Download, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { ParallaxOrb } from './ParallaxOrb';
 
 const steps = [
   {
@@ -32,9 +33,9 @@ const steps = [
 export function HowItWorksSection() {
   return (
     <section className="relative py-16 md:py-24 overflow-hidden">
-      {/* Decorative elements */}
-      <div className="absolute top-1/3 right-0 w-96 h-96 rounded-full bg-primary/15 blur-3xl animate-orb-2" />
-      <div className="absolute bottom-0 left-10 w-72 h-72 rounded-full bg-accent/15 blur-3xl animate-orb-3" />
+      {/* Decorative parallax orbs */}
+      <ParallaxOrb className="top-1/3 right-0 w-96 h-96 bg-primary/15 animate-orb-2" speed={0.12} direction="down" />
+      <ParallaxOrb className="bottom-0 left-10 w-72 h-72 bg-accent/15 animate-orb-3" speed={0.08} direction="up" />
       
       <div className="container mx-auto px-4 relative z-10">
         <div className="text-center mb-16">

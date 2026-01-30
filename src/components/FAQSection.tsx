@@ -5,6 +5,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { HelpCircle } from 'lucide-react';
+import { ParallaxOrb } from './ParallaxOrb';
 
 const FAQ_ITEMS = [
   {
@@ -52,9 +53,9 @@ const FAQ_ITEMS = [
 export function FAQSection() {
   return (
     <section id="faq" className="relative py-16 md:py-24 bg-muted/30 overflow-hidden">
-      {/* Decorative glass orbs */}
-      <div className="absolute top-1/3 left-0 w-96 h-96 rounded-full bg-primary/20 blur-3xl animate-orb-1" />
-      <div className="absolute bottom-10 right-1/4 w-80 h-80 rounded-full bg-accent/18 blur-3xl animate-orb-3" />
+      {/* Decorative parallax orbs */}
+      <ParallaxOrb className="top-1/3 left-0 w-96 h-96 bg-primary/20 animate-orb-1" speed={0.1} direction="up" />
+      <ParallaxOrb className="bottom-10 right-1/4 w-80 h-80 bg-accent/18 animate-orb-3" speed={0.15} direction="down" />
       
       <div className="container mx-auto px-4 relative z-10">
         <div className="text-center mb-12">
