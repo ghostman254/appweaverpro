@@ -1,9 +1,10 @@
 import { ArrowDown, Smartphone, Shield, Zap } from 'lucide-react';
 import { TypeWriter } from './TypeWriter';
+import { Button } from './ui/button';
 
 export function HeroSection() {
   return (
-    <section className="relative py-16 md:py-24 overflow-hidden bg-gradient-to-br from-primary/5 via-background to-accent/5">
+    <section className="relative pt-28 pb-16 md:pt-36 md:pb-24 overflow-hidden bg-gradient-to-br from-primary/5 via-background to-accent/5">
       {/* Decorative glass orbs */}
       <div className="absolute top-20 left-10 w-72 h-72 rounded-full bg-primary/25 blur-3xl animate-orb-1" />
       <div className="absolute bottom-10 right-10 w-[28rem] h-[28rem] rounded-full bg-accent/20 blur-3xl animate-orb-2" />
@@ -16,19 +17,39 @@ export function HeroSection() {
             Play Store Compliant
           </div>
 
-          {/* Main heading */}
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-foreground mb-6 leading-tight animate-fade-in text-balance">
-            Weave Your{' '}
+          {/* Main heading with serif typography */}
+          <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-6 leading-tight animate-fade-in">
+            <span className="font-serif italic">Weave</span> Your{' '}
             <TypeWriter words={['website', 'vibe coded projects']} />
-            {' '}Into a
-            <span className="text-primary block mt-2">Play Store Ready App</span>
+            <span className="block mt-2">
+              Into a <span className="font-serif italic text-primary">Play Store</span> Ready App
+            </span>
           </h1>
 
           {/* Subtitle */}
-          <p className="text-lg md:text-xl text-muted-foreground mb-8 max-w-2xl mx-auto animate-fade-in text-balance">
+          <p className="text-lg md:text-xl text-muted-foreground mb-10 max-w-2xl mx-auto animate-fade-in text-balance">
             Generate a professional Android App Bundle (.aab) from any website in minutes. 
             No coding required. Built with Play Store compliance in mind.
           </p>
+
+          {/* Primary CTA Button */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12 animate-fade-in">
+            <Button 
+              size="lg"
+              className="px-8 py-6 text-lg font-semibold rounded-xl shadow-glow hover:scale-105 transition-transform duration-300"
+              onClick={() => document.getElementById('builder')?.scrollIntoView({ behavior: 'smooth' })}
+            >
+              Start Building Free
+            </Button>
+            <Button 
+              variant="outline"
+              size="lg"
+              className="px-8 py-6 text-lg rounded-xl glass hover:bg-foreground/5"
+              onClick={() => document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' })}
+            >
+              See How It Works
+            </Button>
+          </div>
 
           {/* Feature pills with glass effect */}
           <div className="flex flex-wrap justify-center gap-3 mb-10 animate-fade-in">
