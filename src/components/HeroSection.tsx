@@ -15,7 +15,11 @@ export function HeroSection() {
     let hls: Hls | null = null;
 
     if (Hls.isSupported()) {
-      hls = new Hls();
+      hls = new Hls({
+        // Helps avoid some segment parsing edge cases when serving local static files
+        enableWorker: true,
+        lowLatencyMode: false,
+      });
       hls.loadSource(src);
       hls.attachMedia(video);
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
@@ -24,9 +28,17 @@ export function HeroSection() {
           // Autoplay may be blocked, video will play on user interaction
         });
       });
+      hls.on(Hls.Events.ERROR, (_evt, data) => {
+        // eslint-disable-next-line no-console
+        console.warn('[hero-video] hls error', data);
+      });
     } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
       // Safari native HLS support
       video.src = src;
+      video.play().catch(() => {});
+    } else {
+      // Last-resort fallback (some browsers can attempt to play MPEG-TS directly)
+      video.src = "/videos/bg-video.m2ts";
       video.play().catch(() => {});
     }
 
@@ -43,10 +55,18 @@ export function HeroSection() {
           loop
           muted
           playsInline
+          preload="auto"
+          aria-hidden="true"
           className="w-full h-full object-cover"
+          style={{ filter: 'saturate(1.08) contrast(1.05)' }}
+          onError={(e) => {
+            // eslint-disable-next-line no-console
+            console.warn('[hero-video] video element error', (e.target as HTMLVideoElement)?.error);
+          }}
         />
         {/* Overlay for readability */}
-        <div className="absolute inset-0 bg-background/70 backdrop-blur-sm" />
+        <div className="absolute inset-0 bg-background/35" />
+        <div className="absolute inset-0 bg-gradient-to-b from-background/50 via-background/10 to-background/60" />
       </div>
 
       <div className="container mx-auto px-4 relative z-10">
