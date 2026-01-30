@@ -1,13 +1,12 @@
 import { ArrowDown, Smartphone, Shield, Zap } from 'lucide-react';
 import { TypeWriter } from './TypeWriter';
-import { VideoBackground } from './ui/VideoBackground';
-import heroWaveBg from '@/assets/videos/hero-wave-bg.mp4';
+import { WavyBackground } from './ui/WavyBackground';
 
 export function HeroSection() {
   return (
     <section className="relative py-16 md:py-24 overflow-hidden">
-      {/* Wavy video background */}
-      <VideoBackground src={heroWaveBg} overlayOpacity={0.5} />
+      {/* Animated wavy lines background */}
+      <WavyBackground variant="mixed" speed="medium" />
 
       <div className="container mx-auto px-4 relative z-10">
         <div className="max-w-3xl mx-auto text-center">

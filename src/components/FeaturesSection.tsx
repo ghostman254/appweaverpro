@@ -1,7 +1,6 @@
 import { Shield, Zap, Smartphone, Globe, Lock, FileCheck } from 'lucide-react';
 import { FeatureCard } from '@/components/FeatureCard';
-import { VideoBackground } from './ui/VideoBackground';
-import featuresWaveBg from '@/assets/videos/features-wave-bg.mp4';
+import { WavyBackground } from './ui/WavyBackground';
 
 const FEATURES = [
   {
@@ -39,7 +38,7 @@ const FEATURES = [
 export function FeaturesSection() {
   return (
     <section id="features" className="relative py-16 md:py-24 overflow-hidden">
-      <VideoBackground src={featuresWaveBg} overlayOpacity={0.55} />
+      <WavyBackground variant="primary" speed="slow" />
       <div className="container mx-auto px-4 relative z-10">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-bold text-foreground mb-4">
