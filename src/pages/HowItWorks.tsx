@@ -74,8 +74,8 @@ const HowItWorks = () => {
         {/* Hero Section */}
         <section className="relative py-12 md:py-20 bg-gradient-to-b from-primary/5 to-transparent overflow-hidden">
           {/* Decorative glass orbs */}
-          <div className="absolute top-10 right-1/4 w-80 h-80 rounded-full bg-primary/25 blur-3xl" />
-          <div className="absolute bottom-0 left-10 w-64 h-64 rounded-full bg-accent/20 blur-3xl" />
+          <div className="absolute top-10 right-1/4 w-80 h-80 rounded-full bg-primary/25 blur-3xl animate-orb-2" />
+          <div className="absolute bottom-0 left-10 w-64 h-64 rounded-full bg-accent/20 blur-3xl animate-orb-3" />
           
           <div className="container mx-auto px-4 text-center relative z-10">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">

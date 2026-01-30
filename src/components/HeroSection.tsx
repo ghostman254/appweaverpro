@@ -5,8 +5,8 @@ export function HeroSection() {
   return (
     <section className="relative py-16 md:py-24 overflow-hidden bg-gradient-to-br from-primary/5 via-background to-accent/5">
       {/* Decorative glass orbs */}
-      <div className="absolute top-20 left-10 w-72 h-72 rounded-full bg-primary/25 blur-3xl" />
-      <div className="absolute bottom-10 right-10 w-[28rem] h-[28rem] rounded-full bg-accent/20 blur-3xl" />
+      <div className="absolute top-20 left-10 w-72 h-72 rounded-full bg-primary/25 blur-3xl animate-orb-1" />
+      <div className="absolute bottom-10 right-10 w-[28rem] h-[28rem] rounded-full bg-accent/20 blur-3xl animate-orb-2" />
 
       <div className="container mx-auto px-4 relative z-10">
         <div className="max-w-3xl mx-auto text-center">

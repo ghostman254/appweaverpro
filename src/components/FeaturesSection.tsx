@@ -38,8 +38,8 @@ export function FeaturesSection() {
   return (
     <section id="features" className="relative py-16 md:py-24 overflow-hidden">
       {/* Decorative glass orbs */}
-      <div className="absolute top-10 left-1/4 w-80 h-80 rounded-full bg-primary/20 blur-3xl" />
-      <div className="absolute bottom-20 right-10 w-72 h-72 rounded-full bg-accent/18 blur-3xl" />
+      <div className="absolute top-10 left-1/4 w-80 h-80 rounded-full bg-primary/20 blur-3xl animate-orb-3" />
+      <div className="absolute bottom-20 right-10 w-72 h-72 rounded-full bg-accent/18 blur-3xl animate-orb-1" />
       
       <div className="container mx-auto px-4 relative z-10">
         <div className="text-center mb-12">
