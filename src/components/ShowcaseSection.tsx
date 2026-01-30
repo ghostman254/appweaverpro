@@ -7,8 +7,8 @@ import showcaseWaveBg from '@/assets/videos/showcase-wave-bg.mp4';
 export function ShowcaseSection() {
   return (
     <section className="relative py-16 md:py-24 bg-gradient-to-b from-muted/30 to-background overflow-hidden">
-      <VideoBackground src={showcaseWaveBg} overlayOpacity={0.8} />
-      <div className="container mx-auto px-4">
+      <VideoBackground src={showcaseWaveBg} overlayOpacity={0.55} />
+      <div className="container mx-auto px-4 relative z-10">
         <div className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
             From Website to App in Minutes
