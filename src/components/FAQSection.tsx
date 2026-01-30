@@ -53,8 +53,8 @@ export function FAQSection() {
   return (
     <section id="faq" className="relative py-16 md:py-24 bg-muted/30 overflow-hidden">
       {/* Decorative glass orbs */}
-      <div className="absolute top-1/3 left-0 w-80 h-80 rounded-full bg-primary/8 blur-3xl" />
-      <div className="absolute bottom-10 right-1/4 w-64 h-64 rounded-full bg-accent/8 blur-3xl" />
+      <div className="absolute top-1/3 left-0 w-96 h-96 rounded-full bg-primary/20 blur-3xl" />
+      <div className="absolute bottom-10 right-1/4 w-80 h-80 rounded-full bg-accent/18 blur-3xl" />
       
       <div className="container mx-auto px-4 relative z-10">
         <div className="text-center mb-12">
