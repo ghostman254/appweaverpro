@@ -6,7 +6,7 @@ export function HeroSection() {
   return (
     <section className="relative py-16 md:py-24 overflow-hidden">
       {/* Animated wavy lines background */}
-      <WavyBackground variant="mixed" speed="medium" />
+      <WavyBackground variant="mixed" speed="medium" parallax />
 
       <div className="container mx-auto px-4 relative z-10">
         <div className="max-w-3xl mx-auto text-center">

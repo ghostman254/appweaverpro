@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { useEffect, useState, useRef } from 'react';
 
 interface WavyBackgroundProps {
   className?: string;
@@ -6,13 +7,41 @@ interface WavyBackgroundProps {
   variant?: 'primary' | 'accent' | 'mixed';
   /** Animation speed: slow (20s), medium (15s), fast (10s) */
   speed?: 'slow' | 'medium' | 'fast';
+  /** Enable parallax scrolling effect */
+  parallax?: boolean;
 }
 
 export function WavyBackground({ 
   className, 
   variant = 'primary',
-  speed = 'medium' 
+  speed = 'medium',
+  parallax = false
 }: WavyBackgroundProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [scrollOffset, setScrollOffset] = useState(0);
+
+  useEffect(() => {
+    if (!parallax) return;
+
+    const handleScroll = () => {
+      if (!containerRef.current) return;
+      
+      const rect = containerRef.current.getBoundingClientRect();
+      const viewportHeight = window.innerHeight;
+      
+      // Calculate how far the element is from the center of the viewport
+      const elementCenter = rect.top + rect.height / 2;
+      const viewportCenter = viewportHeight / 2;
+      const offset = (viewportCenter - elementCenter) / viewportHeight;
+      
+      setScrollOffset(offset);
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll(); // Initial calculation
+    
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [parallax]);
   const durations = {
     slow: { wave1: '25s', wave2: '20s', wave3: '30s' },
     medium: { wave1: '18s', wave2: '14s', wave3: '22s' },
@@ -40,8 +69,15 @@ export function WavyBackground({
   const timing = durations[speed];
   const palette = colors[variant];
 
+  // Parallax multipliers for each wave layer (deeper waves move slower)
+  const parallaxMultipliers = { wave1: 30, wave2: 50, wave3: 70 };
+
   return (
-    <div className={cn('pointer-events-none absolute inset-0 overflow-hidden z-0', className)} aria-hidden="true">
+    <div 
+      ref={containerRef}
+      className={cn('pointer-events-none absolute inset-0 overflow-hidden z-0', className)} 
+      aria-hidden="true"
+    >
       {/* Subtle gradient base */}
       <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background/25" />
       
@@ -52,6 +88,7 @@ export function WavyBackground({
         preserveAspectRatio="none"
         style={{
           animation: `wave-drift ${timing.wave1} ease-in-out infinite alternate`,
+          transform: parallax ? `translateY(${scrollOffset * parallaxMultipliers.wave1}px)` : undefined,
         }}
       >
         <path
@@ -67,6 +104,7 @@ export function WavyBackground({
         preserveAspectRatio="none"
         style={{
           animation: `wave-drift ${timing.wave2} ease-in-out infinite alternate-reverse`,
+          transform: parallax ? `translateY(${scrollOffset * parallaxMultipliers.wave2}px)` : undefined,
         }}
       >
         <path
@@ -82,6 +120,7 @@ export function WavyBackground({
         preserveAspectRatio="none"
         style={{
           animation: `wave-drift ${timing.wave3} ease-in-out infinite alternate`,
+          transform: parallax ? `translateY(${scrollOffset * parallaxMultipliers.wave3}px)` : undefined,
         }}
       >
         <path
