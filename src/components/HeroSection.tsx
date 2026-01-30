@@ -1,21 +1,50 @@
+import { useEffect, useRef } from 'react';
 import { ArrowDown, Smartphone, Shield, Zap } from 'lucide-react';
+import Hls from 'hls.js';
 import { TypeWriter } from './TypeWriter';
 import { Button } from './ui/button';
 
 export function HeroSection() {
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    const src = "/videos/bg-video.m3u8";
+    let hls: Hls | null = null;
+
+    if (Hls.isSupported()) {
+      hls = new Hls();
+      hls.loadSource(src);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        hls?.startLoad(0);
+        video.play().catch(() => {
+          // Autoplay may be blocked, video will play on user interaction
+        });
+      });
+    } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+      // Safari native HLS support
+      video.src = src;
+      video.play().catch(() => {});
+    }
+
+    return () => hls?.destroy();
+  }, []);
+
   return (
     <section className="relative pt-28 pb-16 md:pt-36 md:pb-24 overflow-hidden">
       {/* Video background */}
       <div className="absolute inset-0 z-0">
         <video
+          ref={videoRef}
           autoPlay
           loop
           muted
           playsInline
           className="w-full h-full object-cover"
-        >
-          <source src="/videos/hero-background.ts" type="video/mp2t" />
-        </video>
+        />
         {/* Overlay for readability */}
         <div className="absolute inset-0 bg-background/70 backdrop-blur-sm" />
       </div>
