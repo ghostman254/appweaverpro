@@ -358,7 +358,7 @@ const Admin = () => {
           </div>
 
           {/* Analytics Cards */}
-          <AdminAnalytics onViewAllUsers={loadAllUsers} />
+          <AdminAnalytics onViewAllUsers={() => loadAllUsers(1)} />
 
           {/* Search Users Card */}
           <Card className="mb-8">
