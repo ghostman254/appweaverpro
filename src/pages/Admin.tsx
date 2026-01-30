@@ -5,6 +5,7 @@ import { Footer } from '@/components/Footer';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAdminStatus } from '@/hooks/useAdminStatus';
 import { supabase } from '@/integrations/supabase/client';
+import { AdminAnalytics } from '@/components/AdminAnalytics';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -237,6 +238,9 @@ const Admin = () => {
               Admin Dashboard
             </h1>
           </div>
+
+          {/* Analytics Cards */}
+          <AdminAnalytics />
 
           {/* Search Users Card */}
           <Card className="mb-8">
