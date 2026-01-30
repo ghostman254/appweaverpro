@@ -605,7 +605,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    // GET request - check build status
+    // GET request - check build status (requires authentication)
     if (req.method === 'GET') {
       const buildId = url.searchParams.get('buildId');
 
@@ -619,10 +619,40 @@ Deno.serve(async (req) => {
         );
       }
 
+      // SECURITY: Verify user authentication and ownership
+      const authHeader = req.headers.get('Authorization');
+      if (!authHeader?.startsWith('Bearer ')) {
+        return new Response(
+          JSON.stringify({ error: 'Unauthorized' }),
+          { 
+            status: 401, 
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+          }
+        );
+      }
+
+      // Verify JWT and get user claims
+      const token = authHeader.replace('Bearer ', '');
+      const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token);
+      
+      if (claimsError || !claimsData?.claims) {
+        return new Response(
+          JSON.stringify({ error: 'Unauthorized' }),
+          { 
+            status: 401, 
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+          }
+        );
+      }
+
+      const userId = claimsData.claims.sub;
+
+      // Fetch build and verify ownership
       const { data: build, error } = await supabase
         .from('app_builds')
         .select('*')
         .eq('id', buildId)
+        .eq('user_id', userId)
         .single();
 
       if (error || !build) {

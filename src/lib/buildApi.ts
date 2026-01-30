@@ -53,18 +53,24 @@ export async function startBuild(request: BuildRequest): Promise<BuildResponse> 
 }
 
 export async function getBuildStatus(buildId: string): Promise<BuildStatus | null> {
-  const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-  const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
   try {
+    // Get current session for authorization
+    const { data: { session } } = await supabase.auth.getSession();
+    
+    if (!session?.access_token) {
+      console.error('No active session for build status check');
+      return null;
+    }
+
     const response = await fetch(
       `${supabaseUrl}/functions/v1/build-android-app?buildId=${buildId}`,
       {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          'apikey': anonKey,
+          'Authorization': `Bearer ${session.access_token}`,
         },
       }
     );
