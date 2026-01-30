@@ -1,12 +1,13 @@
 import { ArrowDown, Smartphone, Shield, Zap } from 'lucide-react';
 import { TypeWriter } from './TypeWriter';
-import { HeroGeometricBackground } from './ui/shape-landing-hero';
+import { VideoBackground } from './ui/VideoBackground';
+import heroWaveBg from '@/assets/videos/hero-wave-bg.mp4';
 
 export function HeroSection() {
   return (
     <section className="relative py-16 md:py-24 overflow-hidden">
-      {/* Animated geometric background */}
-      <HeroGeometricBackground />
+      {/* Wavy video background */}
+      <VideoBackground src={heroWaveBg} overlayOpacity={0.75} />
 
       <div className="container mx-auto px-4">
         <div className="max-w-3xl mx-auto text-center">
