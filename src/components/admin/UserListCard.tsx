@@ -11,7 +11,9 @@ import {
   Trash2,
   ChevronDown,
   ChevronUp,
-  ArrowLeft
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { format } from 'date-fns';
 import {
@@ -54,6 +56,12 @@ interface UserListCardProps {
   onDeletePayment: (payment: PaymentRecord) => void;
   onBack?: () => void;
   showBackButton?: boolean;
+  // Pagination props
+  currentPage?: number;
+  totalItems?: number;
+  itemsPerPage?: number;
+  onPageChange?: (page: number) => void;
+  showPagination?: boolean;
 }
 
 export function UserListCard({
@@ -67,10 +75,58 @@ export function UserListCard({
   onDeletePayment,
   onBack,
   showBackButton = false,
+  currentPage = 1,
+  totalItems = 0,
+  itemsPerPage = 10,
+  onPageChange,
+  showPagination = false,
 }: UserListCardProps) {
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
   const [deleteUserDialog, setDeleteUserDialog] = useState<UserProfile | null>(null);
   const [deletePaymentDialog, setDeletePaymentDialog] = useState<PaymentRecord | null>(null);
+
+  // Pagination calculations
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
+  const startItem = (currentPage - 1) * itemsPerPage + 1;
+  const endItem = Math.min(currentPage * itemsPerPage, totalItems);
+
+  const handlePageChange = (page: number) => {
+    if (page >= 1 && page <= totalPages && onPageChange) {
+      onPageChange(page);
+    }
+  };
+
+  const getPageNumbers = () => {
+    const pages: (number | 'ellipsis')[] = [];
+    const maxVisiblePages = 5;
+    
+    if (totalPages <= maxVisiblePages) {
+      for (let i = 1; i <= totalPages; i++) {
+        pages.push(i);
+      }
+    } else {
+      pages.push(1);
+      
+      if (currentPage > 3) {
+        pages.push('ellipsis');
+      }
+      
+      const start = Math.max(2, currentPage - 1);
+      const end = Math.min(totalPages - 1, currentPage + 1);
+      
+      for (let i = start; i <= end; i++) {
+        pages.push(i);
+      }
+      
+      if (currentPage < totalPages - 2) {
+        pages.push('ellipsis');
+      }
+      
+      pages.push(totalPages);
+    }
+    
+    return pages;
+  };
 
   const getPaymentStatus = (userId: string) => {
     const userPayments = payments[userId] || [];
@@ -267,6 +323,57 @@ export function UserListCard({
               );
             })}
           </div>
+
+          {/* Pagination */}
+          {showPagination && totalPages > 1 && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-6 pt-6 border-t border-border">
+              <p className="text-sm text-muted-foreground">
+                Showing {startItem} to {endItem} of {totalItems} users
+              </p>
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  disabled={currentPage === 1 || isLoading}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  <span className="sr-only sm:not-sr-only sm:ml-1">Previous</span>
+                </Button>
+                
+                <div className="flex items-center gap-1">
+                  {getPageNumbers().map((page, index) => (
+                    page === 'ellipsis' ? (
+                      <span key={`ellipsis-${index}`} className="px-2 text-muted-foreground">
+                        ...
+                      </span>
+                    ) : (
+                      <Button
+                        key={page}
+                        variant={currentPage === page ? 'default' : 'outline'}
+                        size="sm"
+                        className="min-w-[36px]"
+                        onClick={() => handlePageChange(page)}
+                        disabled={isLoading}
+                      >
+                        {page}
+                      </Button>
+                    )
+                  ))}
+                </div>
+                
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  disabled={currentPage === totalPages || isLoading}
+                >
+                  <span className="sr-only sm:not-sr-only sm:mr-1">Next</span>
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
