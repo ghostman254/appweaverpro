@@ -240,6 +240,49 @@
   }
 }
 
+/* Orb drift animations - gentle floating motion */
+@keyframes orb-drift-1 {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  25% {
+    transform: translate(15px, -20px) scale(1.02);
+  }
+  50% {
+    transform: translate(-10px, -35px) scale(0.98);
+  }
+  75% {
+    transform: translate(20px, -15px) scale(1.01);
+  }
+}
+
+@keyframes orb-drift-2 {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  25% {
+    transform: translate(-20px, 15px) scale(0.98);
+  }
+  50% {
+    transform: translate(25px, 25px) scale(1.03);
+  }
+  75% {
+    transform: translate(-15px, 10px) scale(0.99);
+  }
+}
+
+@keyframes orb-drift-3 {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(30px, -25px) scale(1.02);
+  }
+  66% {
+    transform: translate(-25px, 20px) scale(0.97);
+  }
+}
+
 @keyframes progress-bar {
   0% {
     width: 0%;
@@ -255,6 +298,18 @@
 
 .animate-float {
   animation: float 3s ease-in-out infinite;
+}
+
+.animate-orb-1 {
+  animation: orb-drift-1 20s ease-in-out infinite;
+}
+
+.animate-orb-2 {
+  animation: orb-drift-2 25s ease-in-out infinite;
+}
+
+.animate-orb-3 {
+  animation: orb-drift-3 18s ease-in-out infinite;
 }
 
 /* Liquid shimmer effect for glass elements */
