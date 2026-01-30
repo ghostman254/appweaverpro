@@ -1,5 +1,6 @@
 import { Shield, Zap, Smartphone, Globe, Lock, FileCheck } from 'lucide-react';
 import { FeatureCard } from '@/components/FeatureCard';
+import { HeroGeometricBackground } from './ui/shape-landing-hero';
 
 const FEATURES = [
   {
@@ -36,7 +37,8 @@ const FEATURES = [
 
 export function FeaturesSection() {
   return (
-    <section id="features" className="py-16 md:py-24">
+    <section id="features" className="relative py-16 md:py-24 overflow-hidden">
+      <HeroGeometricBackground />
       <div className="container mx-auto px-4">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-bold text-foreground mb-4">
