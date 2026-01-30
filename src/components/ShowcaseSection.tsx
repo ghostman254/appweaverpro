@@ -6,7 +6,7 @@ import { WavyBackground } from './ui/WavyBackground';
 export function ShowcaseSection() {
   return (
     <section className="relative py-16 md:py-24 bg-gradient-to-b from-muted/30 to-background overflow-hidden">
-      <WavyBackground variant="accent" speed="slow" />
+      <WavyBackground variant="accent" speed="slow" parallax />
       <div className="container mx-auto px-4 relative z-10">
         <div className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
