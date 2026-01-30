@@ -6,23 +6,19 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useAdminStatus } from '@/hooks/useAdminStatus';
 import { supabase } from '@/integrations/supabase/client';
 import { AdminAnalytics } from '@/components/AdminAnalytics';
+import { UserListCard } from '@/components/admin/UserListCard';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { 
   Shield, 
   Search, 
   CheckCircle2, 
-  Clock, 
-  CreditCard, 
-  User,
   Loader2,
   AlertTriangle
 } from 'lucide-react';
-import { format } from 'date-fns';
 import {
   Dialog,
   DialogContent,
@@ -50,16 +46,21 @@ interface PaymentRecord {
   created_at: string;
 }
 
+type ViewMode = 'search' | 'all-users';
+
 const Admin = () => {
   const { user } = useAuth();
   const { isAdmin, isLoading: adminLoading } = useAdminStatus();
   const navigate = useNavigate();
   const { toast } = useToast();
 
+  const [viewMode, setViewMode] = useState<ViewMode>('search');
   const [searchQuery, setSearchQuery] = useState('');
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
   const [payments, setPayments] = useState<Record<string, PaymentRecord[]>>({});
   const [isSearching, setIsSearching] = useState(false);
+  const [isLoadingAllUsers, setIsLoadingAllUsers] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [isMarkingPaid, setIsMarkingPaid] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
@@ -69,6 +70,55 @@ const Admin = () => {
       navigate('/');
     }
   }, [isAdmin, adminLoading, navigate]);
+
+  const fetchPaymentsForUsers = async (userIds: string[]) => {
+    if (userIds.length === 0) return {};
+    
+    const { data: paymentData } = await supabase
+      .from('user_payments')
+      .select('*')
+      .in('user_id', userIds);
+
+    const paymentsByUser: Record<string, PaymentRecord[]> = {};
+    paymentData?.forEach(payment => {
+      if (!paymentsByUser[payment.user_id]) {
+        paymentsByUser[payment.user_id] = [];
+      }
+      paymentsByUser[payment.user_id].push(payment);
+    });
+    return paymentsByUser;
+  };
+
+  const loadAllUsers = async () => {
+    setIsLoadingAllUsers(true);
+    setViewMode('all-users');
+    
+    const { data: profileData, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    if (error) {
+      toast({
+        title: 'Failed to load users',
+        description: error.message,
+        variant: 'destructive',
+      });
+      setIsLoadingAllUsers(false);
+      return;
+    }
+
+    setAllUsers(profileData || []);
+
+    if (profileData && profileData.length > 0) {
+      const userIds = profileData.map(p => p.user_id);
+      const paymentsByUser = await fetchPaymentsForUsers(userIds);
+      setPayments(prev => ({ ...prev, ...paymentsByUser }));
+    }
+
+    setIsLoadingAllUsers(false);
+  };
 
   const searchUsers = async () => {
     if (!searchQuery.trim()) {
@@ -81,6 +131,7 @@ const Admin = () => {
     }
 
     setIsSearching(true);
+    setViewMode('search');
     
     const { data: profileData, error } = await supabase
       .from('profiles')
@@ -100,21 +151,9 @@ const Admin = () => {
 
     setUsers(profileData || []);
 
-    // Fetch payment status for all found users
     if (profileData && profileData.length > 0) {
       const userIds = profileData.map(p => p.user_id);
-      const { data: paymentData } = await supabase
-        .from('user_payments')
-        .select('*')
-        .in('user_id', userIds);
-
-      const paymentsByUser: Record<string, PaymentRecord[]> = {};
-      paymentData?.forEach(payment => {
-        if (!paymentsByUser[payment.user_id]) {
-          paymentsByUser[payment.user_id] = [];
-        }
-        paymentsByUser[payment.user_id].push(payment);
-      });
+      const paymentsByUser = await fetchPaymentsForUsers(userIds);
       setPayments(paymentsByUser);
     }
 
@@ -126,7 +165,6 @@ const Admin = () => {
 
     setIsMarkingPaid(true);
 
-    // Check if payment record exists
     const existingPayments = payments[selectedUser.user_id] || [];
     const hasPaidRecord = existingPayments.some(p => p.payment_status === 'paid');
 
@@ -140,11 +178,9 @@ const Admin = () => {
       return;
     }
 
-    // Check if there's a pending payment to update
     const pendingPayment = existingPayments.find(p => p.payment_status === 'pending');
 
     if (pendingPayment) {
-      // Update existing pending payment
       const { error } = await supabase
         .from('user_payments')
         .update({
@@ -164,7 +200,6 @@ const Admin = () => {
         return;
       }
     } else {
-      // Create new paid record
       const { error } = await supabase
         .from('user_payments')
         .insert({
@@ -192,19 +227,73 @@ const Admin = () => {
       description: `${selectedUser.display_name} now has access to the app builder.`,
     });
 
-    // Refresh the search results
-    await searchUsers();
+    // Refresh the current view
+    if (viewMode === 'all-users') {
+      await loadAllUsers();
+    } else {
+      await searchUsers();
+    }
     setIsMarkingPaid(false);
     setShowConfirmDialog(false);
     setSelectedUser(null);
   };
 
-  const getPaymentStatus = (userId: string) => {
-    const userPayments = payments[userId] || [];
-    const paidPayment = userPayments.find(p => p.payment_status === 'paid');
-    if (paidPayment) return 'paid';
-    if (userPayments.length > 0) return 'pending';
-    return 'none';
+  const handleDeleteUser = async (userProfile: UserProfile) => {
+    const { error } = await supabase
+      .from('profiles')
+      .delete()
+      .eq('id', userProfile.id);
+
+    if (error) {
+      toast({
+        title: 'Failed to delete user',
+        description: error.message,
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    toast({
+      title: 'User deleted',
+      description: `${userProfile.display_name || 'User'} has been removed.`,
+    });
+
+    // Refresh the current view
+    if (viewMode === 'all-users') {
+      setAllUsers(prev => prev.filter(u => u.id !== userProfile.id));
+    } else {
+      setUsers(prev => prev.filter(u => u.id !== userProfile.id));
+    }
+  };
+
+  const handleDeletePayment = async (payment: PaymentRecord) => {
+    const { error } = await supabase
+      .from('user_payments')
+      .delete()
+      .eq('id', payment.id);
+
+    if (error) {
+      toast({
+        title: 'Failed to delete payment',
+        description: error.message,
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    toast({
+      title: 'Payment deleted',
+      description: 'Payment record has been removed.',
+    });
+
+    // Update local state
+    setPayments(prev => {
+      const userPayments = prev[payment.user_id] || [];
+      return {
+        ...prev,
+        [payment.user_id]: userPayments.filter(p => p.id !== payment.id),
+      };
+    });
   };
 
   if (adminLoading) {
@@ -226,6 +315,8 @@ const Admin = () => {
     return null;
   }
 
+  const currentUsers = viewMode === 'all-users' ? allUsers : users;
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <Header />
@@ -240,7 +331,7 @@ const Admin = () => {
           </div>
 
           {/* Analytics Cards */}
-          <AdminAnalytics />
+          <AdminAnalytics onViewAllUsers={loadAllUsers} />
 
           {/* Search Users Card */}
           <Card className="mb-8">
@@ -274,85 +365,30 @@ const Admin = () => {
             </CardContent>
           </Card>
 
-          {/* Search Results */}
-          {users.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Search Results</CardTitle>
-                <CardDescription>
-                  Found {users.length} user{users.length !== 1 ? 's' : ''}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {users.map((userProfile) => {
-                    const status = getPaymentStatus(userProfile.user_id);
-                    return (
-                      <div
-                        key={userProfile.id}
-                        className="border border-border rounded-lg p-4 bg-muted/30"
-                      >
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                              <User className="w-4 h-4 text-muted-foreground" />
-                              <span className="font-semibold">
-                                {userProfile.display_name || 'No name'}
-                              </span>
-                              {status === 'paid' && (
-                                <Badge className="bg-green-500/10 text-green-600 border-green-500/20">
-                                  <CheckCircle2 className="w-3 h-3 mr-1" />
-                                  Paid
-                                </Badge>
-                              )}
-                              {status === 'pending' && (
-                                <Badge variant="secondary" className="bg-yellow-500/10 text-yellow-600 border-yellow-500/20">
-                                  <Clock className="w-3 h-3 mr-1" />
-                                  Pending
-                                </Badge>
-                              )}
-                              {status === 'none' && (
-                                <Badge variant="outline">
-                                  <CreditCard className="w-3 h-3 mr-1" />
-                                  No Payment
-                                </Badge>
-                              )}
-                            </div>
-                            <p className="text-sm text-muted-foreground">
-                              User ID: <span className="font-mono text-xs">{userProfile.user_id}</span>
-                            </p>
-                            <p className="text-sm text-muted-foreground">
-                              Joined: {format(new Date(userProfile.created_at), 'MMM d, yyyy')}
-                            </p>
-                          </div>
-                          <div className="flex gap-2">
-                            {status !== 'paid' && (
-                              <Button
-                                size="sm"
-                                onClick={() => {
-                                  setSelectedUser(userProfile);
-                                  setShowConfirmDialog(true);
-                                }}
-                              >
-                                <CheckCircle2 className="w-4 h-4 mr-1" />
-                                Mark as Paid
-                              </Button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
+          {/* User List */}
+          {(viewMode === 'all-users' || users.length > 0) && (
+            <UserListCard
+              users={currentUsers}
+              payments={payments}
+              isLoading={viewMode === 'all-users' ? isLoadingAllUsers : isSearching}
+              title={viewMode === 'all-users' ? 'All Users' : 'Search Results'}
+              description={viewMode === 'all-users' ? 'All registered users' : 'Users matching your search'}
+              onMarkAsPaid={(user) => {
+                setSelectedUser(user);
+                setShowConfirmDialog(true);
+              }}
+              onDeleteUser={handleDeleteUser}
+              onDeletePayment={handleDeletePayment}
+              onBack={() => setViewMode('search')}
+              showBackButton={viewMode === 'all-users'}
+            />
           )}
 
-          {/* Empty state */}
-          {!isSearching && users.length === 0 && searchQuery && (
+          {/* Empty state for search */}
+          {viewMode === 'search' && !isSearching && users.length === 0 && searchQuery && (
             <Card>
               <CardContent className="py-12 text-center">
-                <User className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
+                <Search className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
                 <p className="text-muted-foreground">No users found matching your search</p>
               </CardContent>
             </Card>

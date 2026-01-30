@@ -3,7 +3,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAdminAnalytics } from '@/hooks/useAdminAnalytics';
 import { Users, CreditCard, Clock, TrendingUp } from 'lucide-react';
 
-export function AdminAnalytics() {
+interface AdminAnalyticsProps {
+  onViewAllUsers?: () => void;
+}
+
+export function AdminAnalytics({ onViewAllUsers }: AdminAnalyticsProps) {
   const { analytics, isLoading, error } = useAdminAnalytics();
 
   const formatCurrency = (amount: number, currency: string) => {
@@ -34,9 +38,10 @@ export function AdminAnalytics() {
       title: 'Total Users',
       value: analytics.totalUsers,
       icon: Users,
-      description: 'Registered accounts',
+      description: 'Click to view all',
       color: 'text-blue-500',
       bgColor: 'bg-blue-500/10',
+      onClick: onViewAllUsers,
     },
     {
       title: 'Paid Users',
@@ -68,7 +73,11 @@ export function AdminAnalytics() {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
       {stats.map((stat, index) => (
-        <Card key={index} className="relative overflow-hidden">
+        <Card 
+          key={index} 
+          className={`relative overflow-hidden ${stat.onClick ? 'cursor-pointer hover:border-primary/50 transition-colors' : ''}`}
+          onClick={stat.onClick}
+        >
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
               {stat.title}
