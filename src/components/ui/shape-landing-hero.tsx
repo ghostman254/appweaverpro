@@ -58,10 +58,10 @@ function ElegantShape({
             "absolute inset-0 rounded-full",
             "bg-gradient-to-r to-transparent",
             gradient,
-            "backdrop-blur-[2px] border-2 border-white/[0.15]",
-            "shadow-[0_8px_32px_0_rgba(255,255,255,0.1)]",
+            "backdrop-blur-[2px] border-2 border-primary/20 dark:border-white/[0.15]",
+            "shadow-[0_8px_32px_0_hsl(var(--primary)/0.2)]",
             "after:absolute after:inset-0 after:rounded-full",
-            "after:bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.2),transparent_70%)]"
+            "after:bg-[radial-gradient(circle_at_50%_50%,hsl(var(--primary)/0.3),transparent_70%)]"
           )}
         />
       </motion.div>
@@ -72,14 +72,14 @@ function ElegantShape({
 function HeroGeometricBackground() {
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10">
-      <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.05] via-transparent to-accent/[0.05]" />
+      <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-accent/10" />
 
       <ElegantShape
         delay={0.3}
         width={600}
         height={140}
         rotate={12}
-        gradient="from-primary/[0.15]"
+        gradient="from-primary/40"
         className="left-[-10%] md:left-[-5%] top-[15%] md:top-[20%]"
       />
 
@@ -88,7 +88,7 @@ function HeroGeometricBackground() {
         width={500}
         height={120}
         rotate={-15}
-        gradient="from-accent/[0.15]"
+        gradient="from-accent/40"
         className="right-[-5%] md:right-[0%] top-[70%] md:top-[75%]"
       />
 
@@ -97,7 +97,7 @@ function HeroGeometricBackground() {
         width={300}
         height={80}
         rotate={-8}
-        gradient="from-primary/[0.10]"
+        gradient="from-primary/30"
         className="left-[5%] md:left-[10%] bottom-[5%] md:bottom-[10%]"
       />
 
@@ -106,7 +106,7 @@ function HeroGeometricBackground() {
         width={200}
         height={60}
         rotate={20}
-        gradient="from-accent/[0.10]"
+        gradient="from-accent/30"
         className="right-[15%] md:right-[20%] top-[10%] md:top-[15%]"
       />
 
@@ -115,7 +115,7 @@ function HeroGeometricBackground() {
         width={150}
         height={40}
         rotate={-25}
-        gradient="from-primary/[0.08]"
+        gradient="from-primary/25"
         className="left-[20%] md:left-[25%] top-[5%] md:top-[10%]"
       />
     </div>
