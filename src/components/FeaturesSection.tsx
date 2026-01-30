@@ -1,6 +1,5 @@
 import { Shield, Zap, Smartphone, Globe, Lock, FileCheck } from 'lucide-react';
 import { FeatureCard } from '@/components/FeatureCard';
-import { WavyBackground } from './ui/WavyBackground';
 
 const FEATURES = [
   {
@@ -38,7 +37,10 @@ const FEATURES = [
 export function FeaturesSection() {
   return (
     <section id="features" className="relative py-16 md:py-24 overflow-hidden">
-      <WavyBackground variant="primary" speed="slow" parallax />
+      {/* Decorative glass orbs */}
+      <div className="absolute top-10 left-1/4 w-72 h-72 rounded-full bg-primary/8 blur-3xl" />
+      <div className="absolute bottom-20 right-10 w-56 h-56 rounded-full bg-accent/8 blur-3xl" />
+      
       <div className="container mx-auto px-4 relative z-10">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-bold text-foreground mb-4">
