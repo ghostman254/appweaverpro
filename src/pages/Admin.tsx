@@ -64,6 +64,11 @@ const Admin = () => {
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [isMarkingPaid, setIsMarkingPaid] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalUsers, setTotalUsers] = useState(0);
+  const USERS_PER_PAGE = 10;
 
   useEffect(() => {
     if (!adminLoading && !isAdmin) {
@@ -89,15 +94,37 @@ const Admin = () => {
     return paymentsByUser;
   };
 
-  const loadAllUsers = async () => {
+  const loadAllUsers = async (page: number = 1) => {
     setIsLoadingAllUsers(true);
     setViewMode('all-users');
+    setCurrentPage(page);
     
+    const from = (page - 1) * USERS_PER_PAGE;
+    const to = from + USERS_PER_PAGE - 1;
+    
+    // First get the total count
+    const { count, error: countError } = await supabase
+      .from('profiles')
+      .select('*', { count: 'exact', head: true });
+    
+    if (countError) {
+      toast({
+        title: 'Failed to load users',
+        description: countError.message,
+        variant: 'destructive',
+      });
+      setIsLoadingAllUsers(false);
+      return;
+    }
+    
+    setTotalUsers(count || 0);
+    
+    // Then get the paginated data
     const { data: profileData, error } = await supabase
       .from('profiles')
       .select('*')
       .order('created_at', { ascending: false })
-      .limit(100);
+      .range(from, to);
 
     if (error) {
       toast({
@@ -229,7 +256,7 @@ const Admin = () => {
 
     // Refresh the current view
     if (viewMode === 'all-users') {
-      await loadAllUsers();
+      await loadAllUsers(currentPage);
     } else {
       await searchUsers();
     }
@@ -381,6 +408,12 @@ const Admin = () => {
               onDeletePayment={handleDeletePayment}
               onBack={() => setViewMode('search')}
               showBackButton={viewMode === 'all-users'}
+              // Pagination props
+              currentPage={currentPage}
+              totalItems={totalUsers}
+              itemsPerPage={USERS_PER_PAGE}
+              onPageChange={(page) => loadAllUsers(page)}
+              showPagination={viewMode === 'all-users'}
             />
           )}
 
