@@ -1,14 +1,12 @@
 import { ArrowDown, Smartphone, Shield, Zap } from 'lucide-react';
 import { TypeWriter } from './TypeWriter';
+import { HeroGeometricBackground } from './ui/shape-landing-hero';
 
 export function HeroSection() {
   return (
     <section className="relative py-16 md:py-24 overflow-hidden">
-      {/* Background decoration */}
-      <div className="absolute inset-0 -z-10">
-        <div className="absolute top-20 left-10 w-72 h-72 bg-primary/5 rounded-full blur-3xl" />
-        <div className="absolute bottom-10 right-10 w-96 h-96 bg-primary/10 rounded-full blur-3xl" />
-      </div>
+      {/* Animated geometric background */}
+      <HeroGeometricBackground />
 
       <div className="container mx-auto px-4">
         <div className="max-w-3xl mx-auto text-center">
