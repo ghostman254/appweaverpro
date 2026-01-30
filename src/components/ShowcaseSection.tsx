@@ -1,10 +1,12 @@
 import { PhoneMockup } from './PhoneMockup';
 import { DesktopMockup } from './DesktopMockup';
 import { ArrowRight, Globe, Smartphone, Check, Loader2 } from 'lucide-react';
+import { HeroGeometricBackground } from './ui/shape-landing-hero';
 
 export function ShowcaseSection() {
   return (
-    <section className="py-16 md:py-24 bg-gradient-to-b from-muted/30 to-background overflow-hidden">
+    <section className="relative py-16 md:py-24 bg-gradient-to-b from-muted/30 to-background overflow-hidden">
+      <HeroGeometricBackground />
       <div className="container mx-auto px-4">
         <div className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
