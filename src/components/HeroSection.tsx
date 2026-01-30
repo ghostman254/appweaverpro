@@ -1,12 +1,12 @@
 import { ArrowDown, Smartphone, Shield, Zap } from 'lucide-react';
 import { TypeWriter } from './TypeWriter';
-import { WavyBackground } from './ui/WavyBackground';
 
 export function HeroSection() {
   return (
-    <section className="relative py-16 md:py-24 overflow-hidden">
-      {/* Animated wavy lines background */}
-      <WavyBackground variant="mixed" speed="medium" parallax />
+    <section className="relative py-16 md:py-24 overflow-hidden bg-gradient-to-br from-primary/5 via-background to-accent/5">
+      {/* Decorative glass orbs */}
+      <div className="absolute top-20 left-10 w-64 h-64 rounded-full bg-primary/10 blur-3xl" />
+      <div className="absolute bottom-10 right-10 w-96 h-96 rounded-full bg-accent/10 blur-3xl" />
 
       <div className="container mx-auto px-4 relative z-10">
         <div className="max-w-3xl mx-auto text-center">
@@ -30,17 +30,17 @@ export function HeroSection() {
             No coding required. Built with Play Store compliance in mind.
           </p>
 
-          {/* Feature pills */}
+          {/* Feature pills with glass effect */}
           <div className="flex flex-wrap justify-center gap-3 mb-10 animate-fade-in">
-            <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-card border border-border text-sm">
+            <div className="flex items-center gap-2 px-4 py-2 rounded-lg glass text-sm">
               <Zap className="w-4 h-4 text-primary" />
               <span>One-Click Build</span>
             </div>
-            <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-card border border-border text-sm">
+            <div className="flex items-center gap-2 px-4 py-2 rounded-lg glass text-sm">
               <Smartphone className="w-4 h-4 text-primary" />
               <span>Native UI Elements</span>
             </div>
-            <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-card border border-border text-sm">
+            <div className="flex items-center gap-2 px-4 py-2 rounded-lg glass text-sm">
               <Shield className="w-4 h-4 text-primary" />
               <span>Minimal Permissions</span>
             </div>

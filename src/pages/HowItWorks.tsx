@@ -1,7 +1,6 @@
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Globe, Settings, Package, Upload, CheckCircle, Smartphone } from 'lucide-react';
-import { WavyBackground } from '@/components/ui/WavyBackground';
 
 const steps = [
   {
@@ -74,7 +73,10 @@ const HowItWorks = () => {
       <main className="flex-1">
         {/* Hero Section */}
         <section className="relative py-12 md:py-20 bg-gradient-to-b from-primary/5 to-transparent overflow-hidden">
-          <WavyBackground variant="primary" speed="medium" />
+          {/* Decorative glass orbs */}
+          <div className="absolute top-10 right-1/4 w-64 h-64 rounded-full bg-primary/10 blur-3xl" />
+          <div className="absolute bottom-0 left-10 w-48 h-48 rounded-full bg-accent/10 blur-3xl" />
+          
           <div className="container mx-auto px-4 text-center relative z-10">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">
               <Smartphone className="w-4 h-4" />
@@ -97,7 +99,7 @@ const HowItWorks = () => {
               {steps.map((step, index) => (
                 <div key={index} className="flex gap-6 md:gap-8">
                   <div className="flex-shrink-0">
-                    <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center">
+                    <div className="w-14 h-14 rounded-2xl glass flex items-center justify-center">
                       <step.icon className="w-7 h-7 text-primary" />
                     </div>
                   </div>
@@ -127,7 +129,7 @@ const HowItWorks = () => {
             </h2>
             <div className="grid md:grid-cols-2 gap-6">
               {requirements.map((req, index) => (
-                <div key={index} className="bg-card rounded-xl border border-border p-6">
+                <div key={index} className="glass rounded-xl p-6">
                   <h3 className="font-semibold text-foreground mb-2">{req.title}</h3>
                   <p className="text-sm text-muted-foreground">{req.description}</p>
                 </div>

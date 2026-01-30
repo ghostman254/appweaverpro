@@ -1,12 +1,13 @@
 import { PhoneMockup } from './PhoneMockup';
 import { DesktopMockup } from './DesktopMockup';
 import { ArrowRight, Globe, Smartphone, Check, Loader2 } from 'lucide-react';
-import { WavyBackground } from './ui/WavyBackground';
 
 export function ShowcaseSection() {
   return (
     <section className="relative py-16 md:py-24 bg-gradient-to-b from-muted/30 to-background overflow-hidden">
-      <WavyBackground variant="accent" speed="slow" parallax />
+      {/* Decorative glass orbs */}
+      <div className="absolute top-1/4 right-0 w-80 h-80 rounded-full bg-primary/8 blur-3xl" />
+      <div className="absolute bottom-0 left-1/4 w-64 h-64 rounded-full bg-accent/8 blur-3xl" />
       <div className="container mx-auto px-4 relative z-10">
         <div className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
@@ -154,7 +155,7 @@ export function ShowcaseSection() {
             ].map((feature, index) => (
               <div
                 key={index}
-                className="flex items-center gap-3 bg-card rounded-lg p-4 border border-border hover:border-primary/30 transition-colors"
+                className="flex items-center gap-3 glass rounded-lg p-4 hover:border-primary/30 transition-colors"
               >
                 <div className="w-8 h-8 rounded-full bg-success/10 flex items-center justify-center flex-shrink-0">
                   <Check className="w-4 h-4 text-success" />
