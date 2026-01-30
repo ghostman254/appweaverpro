@@ -7,9 +7,9 @@ export function HeroSection() {
   return (
     <section className="relative py-16 md:py-24 overflow-hidden">
       {/* Wavy video background */}
-      <VideoBackground src={heroWaveBg} overlayOpacity={0.75} />
+      <VideoBackground src={heroWaveBg} overlayOpacity={0.5} />
 
-      <div className="container mx-auto px-4">
+      <div className="container mx-auto px-4 relative z-10">
         <div className="max-w-3xl mx-auto text-center">
           {/* Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6 animate-fade-in">
