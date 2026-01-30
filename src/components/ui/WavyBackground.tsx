@@ -21,19 +21,19 @@ export function WavyBackground({
 
   const colors = {
     primary: {
-      wave1: 'hsl(var(--primary) / 0.08)',
-      wave2: 'hsl(var(--primary) / 0.05)',
-      wave3: 'hsl(var(--primary) / 0.03)',
+      wave1: 'hsl(var(--primary) / 0.18)',
+      wave2: 'hsl(var(--primary) / 0.12)',
+      wave3: 'hsl(var(--primary) / 0.08)',
     },
     accent: {
-      wave1: 'hsl(var(--accent) / 0.10)',
-      wave2: 'hsl(var(--accent) / 0.06)',
-      wave3: 'hsl(var(--accent) / 0.03)',
+      wave1: 'hsl(var(--accent) / 0.20)',
+      wave2: 'hsl(var(--accent) / 0.14)',
+      wave3: 'hsl(var(--accent) / 0.09)',
     },
     mixed: {
-      wave1: 'hsl(var(--primary) / 0.07)',
-      wave2: 'hsl(var(--accent) / 0.06)',
-      wave3: 'hsl(var(--primary) / 0.04)',
+      wave1: 'hsl(var(--primary) / 0.16)',
+      wave2: 'hsl(var(--accent) / 0.13)',
+      wave3: 'hsl(var(--primary) / 0.09)',
     },
   };
 
@@ -41,9 +41,9 @@ export function WavyBackground({
   const palette = colors[variant];
 
   return (
-    <div className={cn('pointer-events-none absolute inset-0 overflow-hidden -z-10', className)}>
+    <div className={cn('pointer-events-none absolute inset-0 overflow-hidden z-0', className)} aria-hidden="true">
       {/* Subtle gradient base */}
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background/50" />
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background/25" />
       
       {/* Wave 1 - slowest, largest */}
       <svg
