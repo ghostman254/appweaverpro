@@ -1,14 +1,24 @@
 import { ArrowDown, Smartphone, Shield, Zap } from 'lucide-react';
 import { TypeWriter } from './TypeWriter';
 import { Button } from './ui/button';
-import { ParallaxOrb } from './ParallaxOrb';
 
 export function HeroSection() {
   return (
-    <section className="relative pt-28 pb-16 md:pt-36 md:pb-24 overflow-hidden bg-gradient-to-br from-primary/5 via-background to-accent/5">
-      {/* Decorative parallax orbs */}
-      <ParallaxOrb className="top-20 left-10 w-72 h-72 bg-primary/25 animate-orb-1" speed={0.1} direction="up" />
-      <ParallaxOrb className="bottom-10 right-10 w-[28rem] h-[28rem] bg-accent/20 animate-orb-2" speed={0.2} direction="down" />
+    <section className="relative pt-28 pb-16 md:pt-36 md:pb-24 overflow-hidden">
+      {/* Video background */}
+      <div className="absolute inset-0 z-0">
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="w-full h-full object-cover"
+        >
+          <source src="/videos/hero-background.ts" type="video/mp2t" />
+        </video>
+        {/* Overlay for readability */}
+        <div className="absolute inset-0 bg-background/70 backdrop-blur-sm" />
+      </div>
 
       <div className="container mx-auto px-4 relative z-10">
         <div className="max-w-3xl mx-auto text-center">
