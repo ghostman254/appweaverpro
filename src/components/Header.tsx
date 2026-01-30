@@ -23,33 +23,40 @@ export function Header() {
   };
 
   return (
-    <header className="border-b border-border glass-strong sticky top-0 z-50">
-      <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-3">
-          <img src={logo} alt="App Weaver Pro" className="h-12 w-auto" />
-          <div>
-            <h1 className="font-bold text-lg text-foreground">App Weaver <span className="text-accent">Pro</span></h1>
-            <p className="text-xs text-muted-foreground">Android App Builder</p>
-          </div>
+    <header className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[95%] max-w-5xl">
+      <div className="glass-strong rounded-2xl px-4 md:px-6 h-14 flex items-center justify-between shadow-lg">
+        {/* Logo */}
+        <Link to="/" className="flex items-center gap-2">
+          <img src={logo} alt="App Weaver Pro" className="h-9 w-auto" />
+          <span className="font-bold text-foreground hidden sm:inline">
+            App Weaver <span className="text-accent">Pro</span>
+          </span>
         </Link>
-        <div className="flex items-center gap-4">
-          <nav className="hidden md:flex items-center gap-6">
-            <button
-              onClick={() => scrollToSection('features')}
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Features
-            </button>
-            <button
-              onClick={() => scrollToSection('faq')}
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-            >
-              FAQ
-            </button>
-            <Link to="/how-it-works" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-              How it Works
-            </Link>
-          </nav>
+        
+        {/* Centered Navigation */}
+        <nav className="hidden md:flex items-center gap-1 absolute left-1/2 -translate-x-1/2">
+          <button
+            onClick={() => scrollToSection('features')}
+            className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-foreground/5 rounded-lg transition-all duration-200"
+          >
+            Features
+          </button>
+          <button
+            onClick={() => scrollToSection('how-it-works')}
+            className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-foreground/5 rounded-lg transition-all duration-200"
+          >
+            How it Works
+          </button>
+          <button
+            onClick={() => scrollToSection('faq')}
+            className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-foreground/5 rounded-lg transition-all duration-200"
+          >
+            FAQ
+          </button>
+        </nav>
+        
+        {/* Right side */}
+        <div className="flex items-center gap-2">
           <ThemeToggle />
           <UserMenu />
         </div>

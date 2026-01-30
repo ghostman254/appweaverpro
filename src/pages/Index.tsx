@@ -1,5 +1,8 @@
 import { Header } from '@/components/Header';
 import { HeroSection } from '@/components/HeroSection';
+import { ImageMarquee } from '@/components/ImageMarquee';
+import { LogoMarquee } from '@/components/LogoMarquee';
+import { HowItWorksSection } from '@/components/HowItWorksSection';
 import { ShowcaseSection } from '@/components/ShowcaseSection';
 import { AppBuilderForm } from '@/components/AppBuilderForm';
 import { FeaturesSection } from '@/components/FeaturesSection';
@@ -14,6 +17,11 @@ const Index = () => {
       
       <main className="flex-1">
         <HeroSection />
+        <ImageMarquee />
+        <LogoMarquee />
+        <section id="how-it-works">
+          <HowItWorksSection />
+        </section>
         <ShowcaseSection />
         
         {/* Builder section */}
@@ -22,7 +30,7 @@ const Index = () => {
             <div className="max-w-2xl mx-auto">
               <div className="text-center mb-8">
                 <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-3">
-                  Build Your Android App
+                  <span className="font-serif italic">Build</span> Your Android App
                 </h2>
                 <p className="text-muted-foreground">
                   Fill in the details below and we'll generate a Play Store-ready Android App Bundle.
