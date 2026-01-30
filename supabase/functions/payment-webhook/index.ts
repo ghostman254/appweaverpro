@@ -5,6 +5,18 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-webhook-secret',
 };
 
+// Constant-time string comparison to prevent timing attacks
+function constantTimeCompare(a: string, b: string): boolean {
+  if (a.length !== b.length) {
+    return false;
+  }
+  let result = 0;
+  for (let i = 0; i < a.length; i++) {
+    result |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return result === 0;
+}
+
 interface PaymentWebhookPayload {
   user_id: string;
   payment_reference: string;
@@ -24,13 +36,25 @@ Deno.serve(async (req) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const webhookSecret = Deno.env.get('PAYMENT_WEBHOOK_SECRET');
     
+    // SECURITY: Webhook secret is mandatory - fail if not configured
+    if (!webhookSecret) {
+      console.error('PAYMENT_WEBHOOK_SECRET not configured - rejecting request');
+      return new Response(
+        JSON.stringify({ error: 'Service misconfigured' }),
+        { 
+          status: 500, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        }
+      );
+    }
+    
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     if (req.method === 'POST') {
-      // Verify webhook secret if configured
+      // Verify webhook secret - constant-time comparison to prevent timing attacks
       const providedSecret = req.headers.get('x-webhook-secret');
-      if (webhookSecret && providedSecret !== webhookSecret) {
-        console.error('Invalid webhook secret');
+      if (!providedSecret || !constantTimeCompare(providedSecret, webhookSecret)) {
+        console.error('Invalid or missing webhook secret');
         return new Response(
           JSON.stringify({ error: 'Unauthorized' }),
           { 
