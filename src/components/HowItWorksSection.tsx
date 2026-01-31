@@ -109,17 +109,17 @@ export function HowItWorksSection() {
                 key={index}
                 className={cn(
                   'group flex gap-5 p-5 rounded-2xl transition-all duration-300',
-                  'hover:glass hover:shadow-lg'
+                  'glass-subtle hover:glass-strong hover:shadow-lg'
                 )}
               >
                 <div className="flex-shrink-0">
-                  <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center group-hover:bg-primary group-hover:scale-110 transition-all duration-300">
+                  <div className="w-14 h-14 rounded-2xl bg-primary/15 flex items-center justify-center group-hover:bg-primary group-hover:scale-110 transition-all duration-300">
                     <step.icon className="w-6 h-6 text-primary group-hover:text-primary-foreground transition-colors" />
                   </div>
                 </div>
                 <div className="flex-1">
                   <div className="text-xs font-medium text-primary mb-1">{step.step}</div>
-                  <h3 className="text-lg font-semibold text-foreground mb-1">{step.title}</h3>
+                  <h3 className="text-lg font-semibold text-foreground mb-1 glass-text">{step.title}</h3>
                   <p className="text-sm text-muted-foreground">{step.description}</p>
                 </div>
               </div>

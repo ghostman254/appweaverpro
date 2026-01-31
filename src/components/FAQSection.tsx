@@ -77,9 +77,9 @@ export function FAQSection() {
               <AccordionItem
                 key={index}
                 value={`item-${index}`}
-                className="glass rounded-xl px-6 data-[state=open]:shadow-lg data-[state=open]:border-primary/20 transition-all duration-200"
+                className="glass-strong rounded-xl px-6 data-[state=open]:shadow-lg data-[state=open]:border-primary/30 transition-all duration-200"
               >
-                <AccordionTrigger className="text-left font-semibold text-foreground hover:text-primary py-5 hover:no-underline">
+                <AccordionTrigger className="text-left font-semibold text-foreground hover:text-primary py-5 hover:no-underline glass-text">
                   {item.question}
                 </AccordionTrigger>
                 <AccordionContent className="text-muted-foreground pb-5 leading-relaxed">

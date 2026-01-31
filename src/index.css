@@ -46,11 +46,12 @@
     --info: 217 91% 60%;
     --info-foreground: 0 0% 100%;
 
-    /* Glass effect tokens */
-    --glass-bg: 0 0% 100% / 0.85;
-    --glass-border: 0 0% 100% / 0.5;
-    --glass-blur: 24px;
-    --glass-shadow: 0 8px 32px 0 hsl(220 15% 15% / 0.15), 0 2px 8px 0 hsl(220 15% 15% / 0.1);
+    /* Glass effect tokens - enhanced visibility */
+    --glass-bg: 0 0% 100% / 0.75;
+    --glass-border: 0 0% 100% / 0.6;
+    --glass-blur: 20px;
+    --glass-shadow: 0 8px 32px 0 hsl(220 15% 15% / 0.12), 0 2px 8px 0 hsl(220 15% 15% / 0.08);
+    --glass-text-shadow: 0 1px 2px hsl(0 0% 0% / 0.1);
 
     /* Gradients - Orange to Gold */
     --gradient-hero: linear-gradient(135deg, hsl(28 85% 55%) 0%, hsl(43 80% 45%) 100%);
@@ -104,11 +105,12 @@
     --input: 220 12% 18%;
     --ring: 28 85% 55%;
 
-    /* Dark mode glass tokens */
-    --glass-bg: 220 15% 15% / 0.85;
-    --glass-border: 220 12% 30% / 0.6;
-    --glass-shadow: 0 8px 32px 0 hsl(0 0% 0% / 0.4), 0 2px 8px 0 hsl(0 0% 0% / 0.2);
-    --gradient-glass: linear-gradient(135deg, hsl(220 15% 18% / 0.95) 0%, hsl(220 15% 12% / 0.75) 100%);
+    /* Dark mode glass tokens - enhanced visibility */
+    --glass-bg: 220 15% 12% / 0.78;
+    --glass-border: 220 12% 35% / 0.5;
+    --glass-shadow: 0 8px 32px 0 hsl(0 0% 0% / 0.35), 0 2px 8px 0 hsl(0 0% 0% / 0.2);
+    --glass-text-shadow: 0 1px 3px hsl(0 0% 0% / 0.3);
+    --gradient-glass: linear-gradient(135deg, hsl(220 15% 16% / 0.9) 0%, hsl(220 15% 10% / 0.8) 100%);
 
     --sidebar-background: 220 15% 10%;
     --sidebar-foreground: 30 15% 95%;
@@ -154,7 +156,7 @@
     text-wrap: balance;
   }
 
-  /* Liquid Glass Effect */
+  /* Liquid Glass Effect - Enhanced for readability */
   .glass {
     background: hsl(var(--glass-bg));
     backdrop-filter: blur(var(--glass-blur));
@@ -165,20 +167,20 @@
 
   .glass-subtle {
     background: hsl(var(--glass-bg));
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     border: 1px solid hsl(var(--glass-border));
-    box-shadow: 0 4px 16px 0 hsl(220 15% 15% / 0.08);
+    box-shadow: 0 4px 16px 0 hsl(220 15% 15% / 0.1);
   }
 
   .glass-strong {
     background: hsl(var(--glass-bg));
-    backdrop-filter: blur(32px);
-    -webkit-backdrop-filter: blur(32px);
+    backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
     border: 1px solid hsl(var(--glass-border));
     box-shadow: 
       var(--glass-shadow),
-      inset 0 1px 2px hsl(0 0% 100% / 0.15),
+      inset 0 1px 2px hsl(0 0% 100% / 0.2),
       inset 0 -1px 1px hsl(0 0% 0% / 0.05);
   }
 
@@ -189,7 +191,12 @@
     border: 1px solid hsl(var(--glass-border));
     box-shadow: 
       var(--glass-shadow),
-      inset 0 1px 1px hsl(0 0% 100% / 0.1);
+      inset 0 1px 1px hsl(0 0% 100% / 0.15);
+  }
+
+  /* Glass text enhancement for readability */
+  .glass-text {
+    text-shadow: var(--glass-text-shadow);
   }
 }
 
