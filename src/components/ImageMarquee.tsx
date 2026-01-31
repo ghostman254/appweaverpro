@@ -1,12 +1,18 @@
 import { cn } from '@/lib/utils';
 
+// Import showcase images
+import sokoniApp from '@/assets/showcase/sokoni-app.png';
+import elimuSmart from '@/assets/showcase/elimu-smart.png';
+import webTraffic from '@/assets/showcase/web-traffic.png';
+import customerService from '@/assets/showcase/customer-service.png';
+import crmDashboard from '@/assets/showcase/crm-dashboard.png';
+
 const showcaseImages = [
-  { id: 1, gradient: 'from-primary/30 to-accent/20' },
-  { id: 2, gradient: 'from-accent/30 to-primary/20' },
-  { id: 3, gradient: 'from-primary/20 to-info/30' },
-  { id: 4, gradient: 'from-info/30 to-accent/20' },
-  { id: 5, gradient: 'from-accent/20 to-primary/30' },
-  { id: 6, gradient: 'from-primary/30 to-accent/30' },
+  { id: 1, src: sokoniApp, alt: 'Sokoni App - Local Market' },
+  { id: 2, src: elimuSmart, alt: 'Elimu Smart - Education Platform' },
+  { id: 3, src: webTraffic, alt: 'Web Traffic Analytics Dashboard' },
+  { id: 4, src: customerService, alt: 'Customer Service Dashboard' },
+  { id: 5, src: crmDashboard, alt: 'CRM Dashboard' },
 ];
 
 interface ImageMarqueeProps {
@@ -37,17 +43,12 @@ export function ImageMarquee({ className }: ImageMarqueeProps) {
               key={`first-${image.id}`}
               className="flex-shrink-0 mx-3"
             >
-              <div className={cn(
-                'w-64 h-40 rounded-xl bg-gradient-to-br glass overflow-hidden',
-                image.gradient
-              )}>
-                <div className="w-full h-full flex items-center justify-center">
-                  <div className="space-y-2 p-4">
-                    <div className="w-32 h-2 bg-foreground/10 rounded" />
-                    <div className="w-24 h-2 bg-foreground/10 rounded" />
-                    <div className="w-28 h-2 bg-foreground/10 rounded" />
-                  </div>
-                </div>
+              <div className="w-80 h-52 rounded-xl glass-strong overflow-hidden group hover:scale-105 transition-transform duration-300">
+                <img 
+                  src={image.src} 
+                  alt={image.alt}
+                  className="w-full h-full object-cover object-top"
+                />
               </div>
             </div>
           ))}
@@ -57,17 +58,12 @@ export function ImageMarquee({ className }: ImageMarqueeProps) {
               key={`second-${image.id}`}
               className="flex-shrink-0 mx-3"
             >
-              <div className={cn(
-                'w-64 h-40 rounded-xl bg-gradient-to-br glass overflow-hidden',
-                image.gradient
-              )}>
-                <div className="w-full h-full flex items-center justify-center">
-                  <div className="space-y-2 p-4">
-                    <div className="w-32 h-2 bg-foreground/10 rounded" />
-                    <div className="w-24 h-2 bg-foreground/10 rounded" />
-                    <div className="w-28 h-2 bg-foreground/10 rounded" />
-                  </div>
-                </div>
+              <div className="w-80 h-52 rounded-xl glass-strong overflow-hidden group hover:scale-105 transition-transform duration-300">
+                <img 
+                  src={image.src} 
+                  alt={image.alt}
+                  className="w-full h-full object-cover object-top"
+                />
               </div>
             </div>
           ))}
