@@ -1,6 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { UserMenu } from './UserMenu';
-import { ThemeToggle } from './ThemeToggle';
 import logo from '@/assets/logo.png';
 
 export function Header() {
@@ -57,7 +56,6 @@ export function Header() {
         
         {/* Right side */}
         <div className="flex items-center gap-2">
-          <ThemeToggle />
           <UserMenu />
         </div>
       </div>

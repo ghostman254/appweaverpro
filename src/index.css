@@ -6,77 +6,7 @@
 
 @layer base {
   :root {
-    /* App Weaver Pro palette - Charcoal & Orange/Gold */
-    --background: 30 15% 98%;
-    --foreground: 220 15% 15%;
-
-    --card: 0 0% 100%;
-    --card-foreground: 220 15% 15%;
-
-    --popover: 0 0% 100%;
-    --popover-foreground: 220 15% 15%;
-
-    /* Warm orange from logo */
-    --primary: 28 85% 55%;
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 30 10% 95%;
-    --secondary-foreground: 220 15% 15%;
-
-    --muted: 30 10% 95%;
-    --muted-foreground: 220 10% 45%;
-
-    --accent: 43 80% 45%;
-    --accent-foreground: 0 0% 100%;
-
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 30 15% 90%;
-    --input: 30 15% 90%;
-    --ring: 28 85% 55%;
-
-    --radius: 0.75rem;
-
-    /* Custom tokens */
-    --success: 142 71% 45%;
-    --success-foreground: 0 0% 100%;
-    --warning: 43 80% 45%;
-    --warning-foreground: 0 0% 100%;
-    --info: 217 91% 60%;
-    --info-foreground: 0 0% 100%;
-
-    /* Glass effect tokens - enhanced visibility */
-    --glass-bg: 0 0% 100% / 0.75;
-    --glass-border: 0 0% 100% / 0.6;
-    --glass-blur: 20px;
-    --glass-shadow: 0 8px 32px 0 hsl(220 15% 15% / 0.12), 0 2px 8px 0 hsl(220 15% 15% / 0.08);
-    --glass-text-shadow: 0 1px 2px hsl(0 0% 0% / 0.1);
-
-    /* Gradients - Orange to Gold */
-    --gradient-hero: linear-gradient(135deg, hsl(28 85% 55%) 0%, hsl(43 80% 45%) 100%);
-    --gradient-dark: linear-gradient(135deg, hsl(220 15% 15%) 0%, hsl(220 10% 25%) 100%);
-    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(30 15% 98%) 100%);
-    --gradient-glass: linear-gradient(135deg, hsl(0 0% 100% / 0.95) 0%, hsl(0 0% 100% / 0.75) 100%);
-
-    /* Shadows */
-    --shadow-sm: 0 1px 2px 0 hsl(220 15% 15% / 0.05);
-    --shadow-md: 0 4px 6px -1px hsl(220 15% 15% / 0.1), 0 2px 4px -2px hsl(220 15% 15% / 0.1);
-    --shadow-lg: 0 10px 15px -3px hsl(220 15% 15% / 0.1), 0 4px 6px -4px hsl(220 15% 15% / 0.1);
-    --shadow-xl: 0 20px 25px -5px hsl(220 15% 15% / 0.1), 0 8px 10px -6px hsl(220 15% 15% / 0.1);
-    --shadow-glow: 0 0 40px -10px hsl(28 85% 55% / 0.4);
-
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 220 15% 25%;
-    --sidebar-primary: 220 15% 15%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 30 10% 95%;
-    --sidebar-accent-foreground: 220 15% 15%;
-    --sidebar-border: 30 15% 90%;
-    --sidebar-ring: 28 85% 55%;
-  }
-
-  .dark {
+    /* App Weaver Pro palette - Dark Theme Only */
     --background: 220 15% 8%;
     --foreground: 30 15% 95%;
 
@@ -86,6 +16,7 @@
     --popover: 220 15% 10%;
     --popover-foreground: 30 15% 95%;
 
+    /* Warm orange from logo */
     --primary: 28 85% 55%;
     --primary-foreground: 0 0% 100%;
 
@@ -105,12 +36,35 @@
     --input: 220 12% 18%;
     --ring: 28 85% 55%;
 
-    /* Dark mode glass tokens - enhanced visibility */
+    --radius: 0.75rem;
+
+    /* Custom tokens */
+    --success: 142 71% 45%;
+    --success-foreground: 0 0% 100%;
+    --warning: 43 80% 45%;
+    --warning-foreground: 0 0% 100%;
+    --info: 217 91% 60%;
+    --info-foreground: 0 0% 100%;
+
+    /* Glass effect tokens - dark theme */
     --glass-bg: 220 15% 12% / 0.78;
     --glass-border: 220 12% 35% / 0.5;
+    --glass-blur: 20px;
     --glass-shadow: 0 8px 32px 0 hsl(0 0% 0% / 0.35), 0 2px 8px 0 hsl(0 0% 0% / 0.2);
     --glass-text-shadow: 0 1px 3px hsl(0 0% 0% / 0.3);
+
+    /* Gradients - Orange to Gold */
+    --gradient-hero: linear-gradient(135deg, hsl(28 85% 55%) 0%, hsl(43 80% 45%) 100%);
+    --gradient-dark: linear-gradient(135deg, hsl(220 15% 15%) 0%, hsl(220 10% 25%) 100%);
+    --gradient-card: linear-gradient(180deg, hsl(220 15% 12%) 0%, hsl(220 15% 8%) 100%);
     --gradient-glass: linear-gradient(135deg, hsl(220 15% 16% / 0.9) 0%, hsl(220 15% 10% / 0.8) 100%);
+
+    /* Shadows */
+    --shadow-sm: 0 1px 2px 0 hsl(0 0% 0% / 0.2);
+    --shadow-md: 0 4px 6px -1px hsl(0 0% 0% / 0.3), 0 2px 4px -2px hsl(0 0% 0% / 0.2);
+    --shadow-lg: 0 10px 15px -3px hsl(0 0% 0% / 0.3), 0 4px 6px -4px hsl(0 0% 0% / 0.2);
+    --shadow-xl: 0 20px 25px -5px hsl(0 0% 0% / 0.3), 0 8px 10px -6px hsl(0 0% 0% / 0.2);
+    --shadow-glow: 0 0 40px -10px hsl(28 85% 55% / 0.4);
 
     --sidebar-background: 220 15% 10%;
     --sidebar-foreground: 30 15% 95%;
