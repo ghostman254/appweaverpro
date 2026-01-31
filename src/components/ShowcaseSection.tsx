@@ -1,7 +1,20 @@
-import { PhoneMockup } from './PhoneMockup';
-import { DesktopMockup } from './DesktopMockup';
-import { ArrowRight, Globe, Smartphone, Check, Loader2 } from 'lucide-react';
+import { ArrowRight, Globe, Smartphone, Check } from 'lucide-react';
 import { ParallaxOrb } from './ParallaxOrb';
+
+// Import showcase images
+import sokoniApp from '@/assets/showcase/sokoni-app.png';
+import elimuSmart from '@/assets/showcase/elimu-smart.png';
+import webTraffic from '@/assets/showcase/web-traffic.png';
+import customerService from '@/assets/showcase/customer-service.png';
+import crmDashboard from '@/assets/showcase/crm-dashboard.png';
+
+const showcaseImages = [
+  { src: sokoniApp, alt: 'Sokoni App - Local Market' },
+  { src: elimuSmart, alt: 'Elimu Smart - Education Platform' },
+  { src: webTraffic, alt: 'Web Traffic Analytics Dashboard' },
+  { src: customerService, alt: 'Customer Service Dashboard' },
+  { src: crmDashboard, alt: 'CRM Dashboard' },
+];
 
 export function ShowcaseSection() {
   return (
@@ -14,75 +27,75 @@ export function ShowcaseSection() {
         <div className="text-center mb-12">
           <p className="text-sm text-primary uppercase tracking-widest mb-3">See It In Action</p>
           <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-            From Website to <span className="font-serif italic">Native App</span>
+            Transform Any Website Into An <span className="font-serif italic">App</span>
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            Your website transforms into a professional Android app with native features and Play Store compliance.
+            From e-commerce to dashboards, education platforms to CRM systems — any website can become a professional Android app.
           </p>
         </div>
         
-        <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center max-w-6xl mx-auto">
-          {/* Desktop mockup - showing website */}
-          <div className="glass-strong rounded-2xl p-6 lg:p-8">
-            <div className="flex items-center gap-2 mb-4">
-              <Globe className="w-5 h-5 text-primary" />
-              <span className="text-sm font-medium text-foreground glass-text">Your Website</span>
-            </div>
-            <DesktopMockup className="w-full">
-              <div className="h-full bg-background p-4">
-                <div className="bg-gradient-to-r from-primary/20 to-accent/20 h-24 rounded-lg mb-4" />
-                <div className="space-y-2 mb-4">
-                  <div className="h-3 bg-muted rounded w-3/4" />
-                  <div className="h-3 bg-muted rounded w-1/2" />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="h-16 bg-muted rounded-lg" />
-                  <div className="h-16 bg-muted rounded-lg" />
-                </div>
+        {/* Showcase gallery */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto mb-12">
+          {showcaseImages.slice(0, 3).map((image, index) => (
+            <div 
+              key={index}
+              className="glass-strong rounded-2xl p-4 group hover:scale-[1.02] transition-all duration-300"
+            >
+              <div className="relative overflow-hidden rounded-xl">
+                <img 
+                  src={image.src} 
+                  alt={image.alt}
+                  className="w-full h-auto object-cover rounded-xl"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
               </div>
-            </DesktopMockup>
+            </div>
+          ))}
+        </div>
+        
+        {/* Second row with 2 larger images */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto mb-12">
+          {showcaseImages.slice(3, 5).map((image, index) => (
+            <div 
+              key={index}
+              className="glass-strong rounded-2xl p-4 group hover:scale-[1.02] transition-all duration-300"
+            >
+              <div className="relative overflow-hidden rounded-xl">
+                <img 
+                  src={image.src} 
+                  alt={image.alt}
+                  className="w-full h-auto object-cover rounded-xl"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+              </div>
+            </div>
+          ))}
+        </div>
+        
+        {/* Transformation indicator and features */}
+        <div className="flex flex-col items-center gap-6 max-w-md mx-auto">
+          <div className="flex items-center gap-4">
+            <div className="glass-strong rounded-full p-3">
+              <Globe className="w-5 h-5 text-primary" />
+            </div>
+            <div className="glass-strong rounded-full p-3">
+              <ArrowRight className="w-5 h-5 text-primary" />
+            </div>
+            <div className="glass-strong rounded-full p-3">
+              <Smartphone className="w-5 h-5 text-primary" />
+            </div>
           </div>
           
-          {/* Arrow and transformation */}
-          <div className="flex flex-col items-center gap-6">
-            <div className="glass-strong rounded-full p-4 shadow-lg">
-              <ArrowRight className="w-6 h-6 text-primary lg:rotate-0 rotate-90" />
-            </div>
-            
-            {/* Phone mockup - showing app */}
-            <div className="glass-strong rounded-2xl p-6">
-              <div className="flex items-center gap-2 mb-4">
-                <Smartphone className="w-5 h-5 text-primary" />
-                <span className="text-sm font-medium text-foreground glass-text">Android App</span>
-              </div>
-              <PhoneMockup className="w-48 mx-auto">
-                <div className="h-full bg-background">
-                  <div className="bg-gradient-to-r from-primary to-accent px-3 py-6 pt-8">
-                    <div className="h-2 bg-primary-foreground/30 rounded w-2/3 mb-1" />
-                    <div className="h-1.5 bg-primary-foreground/20 rounded w-1/2" />
-                  </div>
-                  <div className="p-3 space-y-2">
-                    <div className="h-12 bg-muted rounded-lg" />
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="h-8 bg-muted rounded" />
-                      <div className="h-8 bg-muted rounded" />
-                    </div>
-                  </div>
+          {/* Features list */}
+          <div className="glass-strong rounded-xl p-5 w-full">
+            <p className="text-xs font-medium text-primary mb-3 glass-text text-center">Every App Includes:</p>
+            <div className="grid grid-cols-2 gap-3">
+              {['Splash Screen', 'Native Navigation', 'Offline Support', 'Play Store Ready'].map((feature) => (
+                <div key={feature} className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Check className="w-4 h-4 text-primary flex-shrink-0" />
+                  <span className="glass-text">{feature}</span>
                 </div>
-              </PhoneMockup>
-            </div>
-            
-            {/* Features list */}
-            <div className="glass-strong rounded-xl p-4 w-full max-w-xs">
-              <p className="text-xs font-medium text-primary mb-3 glass-text">Includes:</p>
-              <ul className="space-y-2">
-                {['Splash Screen', 'Native Navigation', 'Offline Support', 'Play Store Ready'].map((feature) => (
-                  <li key={feature} className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Check className="w-4 h-4 text-primary flex-shrink-0" />
-                    {feature}
-                  </li>
-                ))}
-              </ul>
+              ))}
             </div>
           </div>
         </div>
