@@ -51,7 +51,7 @@ export function HowItWorksSection() {
               <img 
                 src={phoneMockup} 
                 alt="App Weaver Pro mobile mockup" 
-                className="w-full max-w-lg lg:max-w-xl xl:max-w-2xl transform hover:scale-[1.02] transition-transform duration-500"
+                className="w-full max-w-xl lg:max-w-2xl xl:max-w-3xl transform hover:scale-[1.02] transition-transform duration-500"
               />
               
               {/* Floating badge */}
