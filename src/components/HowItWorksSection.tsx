@@ -46,16 +46,16 @@ export function HowItWorksSection() {
         
         <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center max-w-6xl mx-auto">
           {/* Phone mockup image */}
-          <div className="order-2 lg:order-1 flex justify-center">
-            <div className="relative">
+          <div className="order-2 lg:order-1 flex justify-center lg:items-start">
+            <div className="relative animate-float">
               <img 
                 src={phoneMockup} 
                 alt="App Weaver Pro mobile mockup" 
-                className="w-full max-w-md transform hover:scale-105 transition-transform duration-500"
+                className="w-full max-w-lg lg:max-w-xl xl:max-w-2xl transform hover:scale-[1.02] transition-transform duration-500"
               />
               
               {/* Floating badge */}
-              <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 glass px-4 py-2 rounded-full shadow-lg">
+              <div className="absolute bottom-8 left-1/2 -translate-x-1/2 glass px-4 py-2 rounded-full shadow-lg">
                 <span className="text-sm font-medium text-foreground">Play Store Ready</span>
               </div>
             </div>
