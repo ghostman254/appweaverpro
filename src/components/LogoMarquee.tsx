@@ -1,14 +1,24 @@
 import { cn } from '@/lib/utils';
 
+// Import logo images
+import growpureLogo from '@/assets/logos/growpure.webp';
+import bintisLogo from '@/assets/logos/bintis-healthcare.webp';
+import hekoLogo from '@/assets/logos/heko-timbers.webp';
+import isdpLogo from '@/assets/logos/isdp.webp';
+import gobanimoLogo from '@/assets/logos/gobanimo.webp';
+import kamserLogo from '@/assets/logos/kamser.webp';
+import merisaLogo from '@/assets/logos/merisa.webp';
+import wastewiseLogo from '@/assets/logos/wastewise.webp';
+
 const logos = [
-  { name: 'TechCorp', initials: 'TC' },
-  { name: 'StartupX', initials: 'SX' },
-  { name: 'DevStudio', initials: 'DS' },
-  { name: 'AppLabs', initials: 'AL' },
-  { name: 'CloudFlow', initials: 'CF' },
-  { name: 'DataSync', initials: 'DT' },
-  { name: 'WebPro', initials: 'WP' },
-  { name: 'MobileFirst', initials: 'MF' },
+  { name: 'GrowPure', src: growpureLogo },
+  { name: "Binti's Healthcare", src: bintisLogo },
+  { name: 'Heko Timbers', src: hekoLogo },
+  { name: 'ISDP', src: isdpLogo },
+  { name: 'Gobanimo Real Estate', src: gobanimoLogo },
+  { name: 'Kamser Widows CBO', src: kamserLogo },
+  { name: 'MeRisa Kiddo Cloud', src: merisaLogo },
+  { name: 'WasteWise Solutions', src: wastewiseLogo },
 ];
 
 interface LogoMarqueeProps {
@@ -39,11 +49,12 @@ export function LogoMarquee({ className }: LogoMarqueeProps) {
               key={`first-${index}`}
               className="flex-shrink-0 mx-8 md:mx-12"
             >
-              <div className="flex items-center gap-3 opacity-60 hover:opacity-100 transition-opacity duration-300">
-                <div className="w-10 h-10 rounded-lg bg-foreground/5 flex items-center justify-center border border-border">
-                  <span className="text-sm font-semibold text-foreground/70">{logo.initials}</span>
-                </div>
-                <span className="text-lg font-medium text-foreground/70 whitespace-nowrap">{logo.name}</span>
+              <div className="flex items-center justify-center opacity-80 hover:opacity-100 transition-opacity duration-300">
+                <img 
+                  src={logo.src} 
+                  alt={logo.name} 
+                  className="h-16 md:h-20 w-auto object-contain"
+                />
               </div>
             </div>
           ))}
@@ -53,11 +64,12 @@ export function LogoMarquee({ className }: LogoMarqueeProps) {
               key={`second-${index}`}
               className="flex-shrink-0 mx-8 md:mx-12"
             >
-              <div className="flex items-center gap-3 opacity-60 hover:opacity-100 transition-opacity duration-300">
-                <div className="w-10 h-10 rounded-lg bg-foreground/5 flex items-center justify-center border border-border">
-                  <span className="text-sm font-semibold text-foreground/70">{logo.initials}</span>
-                </div>
-                <span className="text-lg font-medium text-foreground/70 whitespace-nowrap">{logo.name}</span>
+              <div className="flex items-center justify-center opacity-80 hover:opacity-100 transition-opacity duration-300">
+                <img 
+                  src={logo.src} 
+                  alt={logo.name} 
+                  className="h-16 md:h-20 w-auto object-contain"
+                />
               </div>
             </div>
           ))}
