@@ -25,12 +25,20 @@ export function Header() {
     <header className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[95%] max-w-5xl">
       <div className="glass-strong rounded-2xl px-4 md:px-6 h-14 flex items-center justify-between shadow-lg">
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-2">
+        <button
+          onClick={() => {
+            if (location.pathname !== '/') {
+              navigate('/');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className="flex items-center gap-2 cursor-pointer"
+        >
           <img src={logo} alt="App Weaver Pro" className="h-9 w-auto" />
           <span className="font-bold text-foreground hidden sm:inline">
             App Weaver <span className="text-accent">Pro</span>
           </span>
-        </Link>
+        </button>
         
         {/* Centered Navigation */}
         <nav className="hidden md:flex items-center gap-1 absolute left-1/2 -translate-x-1/2">
