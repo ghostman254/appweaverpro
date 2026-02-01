@@ -1,8 +1,7 @@
-import { PhoneMockup } from './PhoneMockup';
 import { Globe, Settings, Download, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ParallaxOrb } from './ParallaxOrb';
-
+import phoneMockup from '@/assets/phone-mockup.png';
 const steps = [
   {
     icon: Globe,
@@ -46,54 +45,14 @@ export function HowItWorksSection() {
         </div>
         
         <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center max-w-6xl mx-auto">
-          {/* Phone mockup */}
+          {/* Phone mockup image */}
           <div className="order-2 lg:order-1 flex justify-center">
             <div className="relative">
-              <PhoneMockup className="transform hover:scale-105 transition-transform duration-500">
-                <div className="h-full bg-background">
-                  {/* App header */}
-                  <div className="bg-gradient-to-r from-primary to-accent px-4 py-8 pt-10">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
-                        <Globe className="w-5 h-5 text-primary-foreground" />
-                      </div>
-                      <div>
-                        <div className="text-primary-foreground font-semibold text-sm">Your App</div>
-                        <div className="text-primary-foreground/70 text-[10px]">yourwebsite.com</div>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  {/* Content */}
-                  <div className="p-4 space-y-3">
-                    <div className="bg-muted rounded-lg p-3">
-                      <div className="w-full h-16 bg-gradient-to-r from-primary/20 to-accent/20 rounded mb-2" />
-                      <div className="h-2 bg-muted-foreground/20 rounded w-3/4 mb-1" />
-                      <div className="h-2 bg-muted-foreground/20 rounded w-1/2" />
-                    </div>
-                    
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="bg-muted rounded-lg p-2 h-20">
-                        <div className="w-full h-10 bg-primary/10 rounded mb-1" />
-                        <div className="h-1.5 bg-muted-foreground/20 rounded w-3/4" />
-                      </div>
-                      <div className="bg-muted rounded-lg p-2 h-20">
-                        <div className="w-full h-10 bg-accent/10 rounded mb-1" />
-                        <div className="h-1.5 bg-muted-foreground/20 rounded w-3/4" />
-                      </div>
-                    </div>
-                  </div>
-                  
-                  {/* Bottom nav */}
-                  <div className="absolute bottom-8 left-4 right-4">
-                    <div className="bg-card rounded-full p-2 flex justify-around shadow-lg border border-border">
-                      <div className="w-6 h-6 rounded-full bg-primary/20" />
-                      <div className="w-6 h-6 rounded-full bg-muted" />
-                      <div className="w-6 h-6 rounded-full bg-muted" />
-                    </div>
-                  </div>
-                </div>
-              </PhoneMockup>
+              <img 
+                src={phoneMockup} 
+                alt="App Weaver Pro mobile mockup" 
+                className="w-full max-w-md transform hover:scale-105 transition-transform duration-500"
+              />
               
               {/* Floating badge */}
               <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 glass px-4 py-2 rounded-full shadow-lg">
