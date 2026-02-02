@@ -50,10 +50,10 @@ export function LogoMarquee({ className }: LogoMarqueeProps) {
               className="flex-shrink-0 mx-8 md:mx-12"
             >
               <div className="flex items-center justify-center opacity-80 hover:opacity-100 transition-opacity duration-300">
-                <img 
+              <img 
                   src={logo.src} 
                   alt={logo.name} 
-                  className="h-16 md:h-20 w-auto object-contain"
+                  className="h-24 md:h-32 w-auto object-contain"
                 />
               </div>
             </div>
@@ -65,10 +65,10 @@ export function LogoMarquee({ className }: LogoMarqueeProps) {
               className="flex-shrink-0 mx-8 md:mx-12"
             >
               <div className="flex items-center justify-center opacity-80 hover:opacity-100 transition-opacity duration-300">
-                <img 
+              <img 
                   src={logo.src} 
                   alt={logo.name} 
-                  className="h-16 md:h-20 w-auto object-contain"
+                  className="h-24 md:h-32 w-auto object-contain"
                 />
               </div>
             </div>
