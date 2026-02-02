@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, Smartphone, Shield, Zap } from 'lucide-react';
 import Hls from 'hls.js';
 import { TypeWriter } from './TypeWriter';
@@ -6,6 +6,7 @@ import { Button } from './ui/button';
 
 export function HeroSection() {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [isVideoReady, setIsVideoReady] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -13,6 +14,12 @@ export function HeroSection() {
 
     const src = "/videos/bg-video.m3u8";
     let hls: Hls | null = null;
+
+    const handleVideoReady = () => {
+      setIsVideoReady(true);
+    };
+
+    video.addEventListener('canplay', handleVideoReady);
 
     if (Hls.isSupported()) {
       hls = new Hls({
@@ -42,13 +49,16 @@ export function HeroSection() {
       video.play().catch(() => {});
     }
 
-    return () => hls?.destroy();
+    return () => {
+      video.removeEventListener('canplay', handleVideoReady);
+      hls?.destroy();
+    };
   }, []);
 
   return (
     <section className="relative pt-28 pb-16 md:pt-36 md:pb-24 overflow-hidden">
       {/* Video background */}
-      <div className="absolute inset-0 z-0">
+      <div className="absolute inset-0 z-0 bg-background">
         <video
           ref={videoRef}
           autoPlay
@@ -57,7 +67,7 @@ export function HeroSection() {
           playsInline
           preload="auto"
           aria-hidden="true"
-          className="w-full h-full object-cover"
+          className={`w-full h-full object-cover transition-opacity duration-500 ${isVideoReady ? 'opacity-100' : 'opacity-0'}`}
           style={{ filter: 'saturate(1.08) contrast(1.05)' }}
           onError={(e) => {
             // eslint-disable-next-line no-console

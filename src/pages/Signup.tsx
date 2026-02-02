@@ -14,6 +14,7 @@ export default function Signup() {
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isVideoReady, setIsVideoReady] = useState(false);
   const { signUp } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -25,6 +26,12 @@ export default function Signup() {
 
     const src = "/videos/bg-video.m3u8";
     let hls: Hls | null = null;
+
+    const handleVideoReady = () => {
+      setIsVideoReady(true);
+    };
+
+    video.addEventListener('canplay', handleVideoReady);
 
     if (Hls.isSupported()) {
       hls = new Hls({
@@ -45,7 +52,10 @@ export default function Signup() {
       video.play().catch(() => {});
     }
 
-    return () => hls?.destroy();
+    return () => {
+      video.removeEventListener('canplay', handleVideoReady);
+      hls?.destroy();
+    };
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -84,7 +94,7 @@ export default function Signup() {
   return (
     <div className="min-h-screen flex items-center justify-center px-4 relative overflow-hidden">
       {/* Video background */}
-      <div className="absolute inset-0 z-0">
+      <div className="absolute inset-0 z-0 bg-background">
         <video
           ref={videoRef}
           autoPlay
@@ -93,7 +103,7 @@ export default function Signup() {
           playsInline
           preload="auto"
           aria-hidden="true"
-          className="w-full h-full object-cover"
+          className={`w-full h-full object-cover transition-opacity duration-500 ${isVideoReady ? 'opacity-100' : 'opacity-0'}`}
           style={{ filter: 'saturate(1.08) contrast(1.05)' }}
         />
         <div className="absolute inset-0 bg-background/35" />
