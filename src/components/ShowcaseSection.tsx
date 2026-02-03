@@ -1,22 +1,10 @@
 import { ArrowRight, Globe, Smartphone, Check } from 'lucide-react';
 import { ParallaxOrb } from './ParallaxOrb';
 
-// Import showcase images
-import sokoniApp from '@/assets/showcase/sokoni-app.png';
-import elimuSmart from '@/assets/showcase/elimu-smart.png';
-import webTraffic from '@/assets/showcase/web-traffic.png';
-import customerService from '@/assets/showcase/customer-service.png';
-import crmDashboard from '@/assets/showcase/crm-dashboard.png';
-
-const showcaseImages = [
-  { src: sokoniApp, alt: 'Sokoni App - Local Market' },
-  { src: elimuSmart, alt: 'Elimu Smart - Education Platform' },
-  { src: webTraffic, alt: 'Web Traffic Analytics Dashboard' },
-  { src: customerService, alt: 'Customer Service Dashboard' },
-  { src: crmDashboard, alt: 'CRM Dashboard' },
-];
-
 export function ShowcaseSection() {
+  // Extract YouTube video ID from the URL
+  const videoId = 'RgLauVE5eXs';
+
   return (
     <section className="relative py-16 md:py-24 bg-muted/30 overflow-hidden">
       {/* Decorative parallax orbs */}
@@ -34,42 +22,19 @@ export function ShowcaseSection() {
           </p>
         </div>
         
-        {/* Showcase gallery */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto mb-12">
-          {showcaseImages.slice(0, 3).map((image, index) => (
-            <div 
-              key={index}
-              className="glass-strong rounded-2xl p-4 group hover:scale-[1.02] transition-all duration-300"
-            >
-              <div className="relative overflow-hidden rounded-xl">
-                <img 
-                  src={image.src} 
-                  alt={image.alt}
-                  className="w-full h-auto object-cover rounded-xl"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-              </div>
+        {/* YouTube Video Embed */}
+        <div className="max-w-4xl mx-auto mb-12">
+          <div className="glass-strong rounded-2xl p-4">
+            <div className="relative overflow-hidden rounded-xl aspect-video">
+              <iframe
+                src={`https://www.youtube.com/embed/${videoId}?autoplay=0&loop=1&playlist=${videoId}&rel=0`}
+                title="WebToApp Demo Video"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                className="absolute inset-0 w-full h-full"
+              />
             </div>
-          ))}
-        </div>
-        
-        {/* Second row with 2 larger images */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto mb-12">
-          {showcaseImages.slice(3, 5).map((image, index) => (
-            <div 
-              key={index}
-              className="glass-strong rounded-2xl p-4 group hover:scale-[1.02] transition-all duration-300"
-            >
-              <div className="relative overflow-hidden rounded-xl">
-                <img 
-                  src={image.src} 
-                  alt={image.alt}
-                  className="w-full h-auto object-cover rounded-xl"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-              </div>
-            </div>
-          ))}
+          </div>
         </div>
         
         {/* Transformation indicator and features */}
