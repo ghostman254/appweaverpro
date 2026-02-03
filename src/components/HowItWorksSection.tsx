@@ -62,11 +62,10 @@ export function HowItWorksSection() {
           playsInline
           preload="auto"
           aria-hidden="true"
+          src="/videos/how-it-works-bg.ts"
           className={`w-full h-full object-cover transition-opacity duration-500 ${isVideoReady ? 'opacity-100' : 'opacity-0'}`}
           style={{ filter: 'saturate(1.08) contrast(1.05)' }}
-        >
-          <source src="/videos/how-it-works-bg.mp4" type="video/mp4" />
-        </video>
+        />
         {/* Overlay for readability */}
         <div className="absolute inset-0 bg-background/60" />
         <div className="absolute inset-0 bg-gradient-to-b from-background/70 via-background/30 to-background/70" />
