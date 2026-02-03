@@ -1,9 +1,29 @@
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Globe, Smartphone, Check } from 'lucide-react';
 import { ParallaxOrb } from './ParallaxOrb';
 
 export function ShowcaseSection() {
-  // Extract YouTube video ID from the URL
   const videoId = 'RgLauVE5eXs';
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+          observer.disconnect(); // Only trigger once
+        }
+      },
+      { threshold: 0.3 }
+    );
+
+    if (containerRef.current) {
+      observer.observe(containerRef.current);
+    }
+
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <section className="relative py-16 md:py-24 bg-muted/30 overflow-hidden">
@@ -23,16 +43,18 @@ export function ShowcaseSection() {
         </div>
         
         {/* YouTube Video Embed */}
-        <div className="max-w-4xl mx-auto mb-12">
+        <div ref={containerRef} className="max-w-4xl mx-auto mb-12">
           <div className="glass-strong rounded-2xl p-4">
             <div className="relative overflow-hidden rounded-xl aspect-video">
-              <iframe
-                src={`https://www.youtube.com/embed/${videoId}?autoplay=0&loop=1&playlist=${videoId}&rel=0`}
-                title="WebToApp Demo Video"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                className="absolute inset-0 w-full h-full"
-              />
+              {isVisible && (
+                <iframe
+                  src={`https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&loop=1&playlist=${videoId}&rel=0`}
+                  title="WebToApp Demo Video"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  className="absolute inset-0 w-full h-full"
+                />
+              )}
             </div>
           </div>
         </div>
