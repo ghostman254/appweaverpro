@@ -62,7 +62,7 @@ export function HowItWorksSection() {
           playsInline
           preload="auto"
           aria-hidden="true"
-          src="/videos/how-it-works-bg.ts"
+          src="/videos/how-it-works-bg.mp4"
           className={`w-full h-full object-cover transition-opacity duration-500 ${isVideoReady ? 'opacity-100' : 'opacity-0'}`}
           style={{ filter: 'saturate(1.08) contrast(1.05)' }}
         />
