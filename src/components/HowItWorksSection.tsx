@@ -1,7 +1,9 @@
+import { useState, useRef, useEffect } from 'react';
 import { Globe, Settings, Download, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ParallaxOrb } from './ParallaxOrb';
 import phoneMockup from '@/assets/phone-mockup.png';
+
 const steps = [
   {
     icon: Globe,
@@ -30,8 +32,46 @@ const steps = [
 ];
 
 export function HowItWorksSection() {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [isVideoReady, setIsVideoReady] = useState(false);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    const handleVideoReady = () => {
+      setIsVideoReady(true);
+    };
+
+    video.addEventListener('canplay', handleVideoReady);
+    
+    return () => {
+      video.removeEventListener('canplay', handleVideoReady);
+    };
+  }, []);
+
   return (
     <section className="relative py-16 md:py-24 overflow-hidden">
+      {/* Video background */}
+      <div className="absolute inset-0 z-0 bg-background">
+        <video
+          ref={videoRef}
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="auto"
+          aria-hidden="true"
+          className={`w-full h-full object-cover transition-opacity duration-500 ${isVideoReady ? 'opacity-100' : 'opacity-0'}`}
+          style={{ filter: 'saturate(1.08) contrast(1.05)' }}
+        >
+          <source src="/videos/how-it-works-bg.mp4" type="video/mp4" />
+        </video>
+        {/* Overlay for readability */}
+        <div className="absolute inset-0 bg-background/60" />
+        <div className="absolute inset-0 bg-gradient-to-b from-background/70 via-background/30 to-background/70" />
+      </div>
+
       {/* Decorative parallax orbs */}
       <ParallaxOrb className="top-1/3 right-0 w-96 h-96 bg-primary/15 animate-orb-2" speed={0.12} direction="down" />
       <ParallaxOrb className="bottom-0 left-10 w-72 h-72 bg-accent/15 animate-orb-3" speed={0.08} direction="up" />
