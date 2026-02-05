@@ -127,6 +127,9 @@ export default function Signup() {
         variant: 'destructive',
       });
       setIsGoogleLoading(false);
+    } else {
+      // If no error and not redirected, navigate to home
+      navigate('/');
     }
   };
 
