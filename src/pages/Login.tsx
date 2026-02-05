@@ -116,6 +116,9 @@ export default function Login() {
         variant: 'destructive',
       });
       setIsGoogleLoading(false);
+    } else {
+      // If no error and not redirected, navigate to home
+      navigate('/');
     }
   };
 
