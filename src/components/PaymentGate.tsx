@@ -85,8 +85,8 @@ export function PaymentGate({ children }: PaymentGateProps) {
           </span>
         </div>
 
-        {/* Iframe container */}
-        <div className="relative w-full min-h-[600px] rounded-xl overflow-hidden border border-border bg-background">
+        {/* Iframe container - full height to avoid scrolling */}
+        <div className="relative w-full h-[75vh] min-h-[700px] max-h-[900px] rounded-xl overflow-hidden border border-border bg-background">
           {/* Loading overlay */}
           {isIframeLoading && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-background z-10">
@@ -98,7 +98,7 @@ export function PaymentGate({ children }: PaymentGateProps) {
           {/* Payment iframe */}
           <iframe
             src={`${PAYMENT_LINK}?user_id=${user.id}`}
-            className="w-full h-full min-h-[600px] border-0"
+            className="w-full h-full border-0"
             onLoad={() => setIsIframeLoading(false)}
             sandbox="allow-forms allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
             title="Payment Form"
