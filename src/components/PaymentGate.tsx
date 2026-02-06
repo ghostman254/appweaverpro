@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CreditCard, Loader2, ExternalLink, LogIn, CheckCircle2, RefreshCw } from 'lucide-react';
+import { CreditCard, Loader2, LogIn, CheckCircle2, RefreshCw, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePaymentStatus } from '@/hooks/usePaymentStatus';
@@ -13,6 +14,8 @@ interface PaymentGateProps {
 export function PaymentGate({ children }: PaymentGateProps) {
   const { user } = useAuth();
   const { isPaid, isLoading } = usePaymentStatus();
+  const [showPaymentFrame, setShowPaymentFrame] = useState(false);
+  const [isIframeLoading, setIsIframeLoading] = useState(true);
 
   // If user is not logged in, show login prompt
   if (!user) {
@@ -59,9 +62,69 @@ export function PaymentGate({ children }: PaymentGateProps) {
     return <>{children}</>;
   }
 
-  // User hasn't paid - show payment prompt
+  // Show embedded payment iframe
+  if (showPaymentFrame) {
+    return (
+      <div className="bg-card border border-border rounded-2xl p-4 sm:p-6 animate-in fade-in duration-300">
+        {/* Header with back button */}
+        <div className="flex items-center gap-3 mb-4">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setShowPaymentFrame(false);
+              setIsIframeLoading(true);
+            }}
+            className="gap-2"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            Complete your payment below
+          </span>
+        </div>
+
+        {/* Iframe container */}
+        <div className="relative w-full min-h-[600px] rounded-xl overflow-hidden border border-border bg-background">
+          {/* Loading overlay */}
+          {isIframeLoading && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-background z-10">
+              <Loader2 className="w-8 h-8 text-primary animate-spin mb-4" />
+              <p className="text-muted-foreground text-sm">Loading payment form...</p>
+            </div>
+          )}
+
+          {/* Payment iframe */}
+          <iframe
+            src={`${PAYMENT_LINK}?user_id=${user.id}`}
+            className="w-full h-full min-h-[600px] border-0"
+            onLoad={() => setIsIframeLoading(false)}
+            sandbox="allow-forms allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+            title="Payment Form"
+          />
+        </div>
+
+        {/* Help text */}
+        <div className="mt-4 text-center space-y-2">
+          <p className="text-xs text-muted-foreground">
+            Your access will be activated automatically once payment is confirmed.
+          </p>
+          <button
+            onClick={() => window.location.reload()}
+            className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
+          >
+            <RefreshCw className="w-4 h-4" />
+            Already paid? Click to refresh
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // User hasn't paid - show payment prompt with "Pay Now" button
   return (
-    <div className="bg-card border border-border rounded-2xl p-8">
+    <div className="bg-card border border-border rounded-2xl p-8 animate-in fade-in duration-300">
       <div className="text-center mb-8">
         <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
           <CreditCard className="w-8 h-8 text-primary" />
@@ -110,34 +173,15 @@ export function PaymentGate({ children }: PaymentGateProps) {
           variant="hero" 
           size="xl" 
           className="gap-2"
-          onClick={() => {
-            const width = 500;
-            const height = 700;
-            const left = window.screenX + (window.outerWidth - width) / 2;
-            const top = window.screenY + (window.outerHeight - height) / 2;
-            window.open(
-              `${PAYMENT_LINK}?user_id=${user.id}`,
-              'PaymentWindow',
-              `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`
-            );
-          }}
+          onClick={() => setShowPaymentFrame(true)}
         >
           <CreditCard className="w-5 h-5" />
           Pay Now to Unlock
         </Button>
         
         <p className="text-xs text-muted-foreground">
-          After payment, return here and your access will be activated automatically.
+          Secure payment powered by Lipia. Your access will be activated instantly.
         </p>
-
-        {/* Refresh button for manual check */}
-        <button
-          onClick={() => window.location.reload()}
-          className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
-        >
-          <RefreshCw className="w-4 h-4" />
-          Already paid? Click to refresh
-        </button>
       </div>
     </div>
   );
