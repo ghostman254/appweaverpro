@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import Hls from 'hls.js';
 import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
 import { lovable } from '@/integrations/lovable';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -116,20 +117,49 @@ export default function Signup() {
 
   const handleGoogleSignIn = async () => {
     setIsGoogleLoading(true);
-    const { error } = await lovable.auth.signInWithOAuth('google', {
-      redirect_uri: window.location.origin,
-    });
 
-    if (error) {
-      toast({
-        title: 'Google sign-in failed',
-        description: error.message,
-        variant: 'destructive',
+    const isCustomDomain =
+      !window.location.hostname.includes('lovable.app') &&
+      !window.location.hostname.includes('lovableproject.com') &&
+      !window.location.hostname.includes('localhost');
+
+    if (isCustomDomain) {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}`,
+          skipBrowserRedirect: true,
+        },
       });
-      setIsGoogleLoading(false);
+
+      if (error) {
+        toast({
+          title: 'Google sign-in failed',
+          description: error.message,
+          variant: 'destructive',
+        });
+        setIsGoogleLoading(false);
+        return;
+      }
+
+      if (data?.url) {
+        window.location.href = data.url;
+      }
     } else {
-      // If no error and not redirected, navigate to home
-      navigate('/');
+      const { error } = await lovable.auth.signInWithOAuth('google', {
+        redirect_uri: window.location.origin,
+      });
+
+      if (error) {
+        toast({
+          title: 'Google sign-in failed',
+          description: error.message,
+          variant: 'destructive',
+        });
+        setIsGoogleLoading(false);
+      } else {
+        navigate('/');
+      }
     }
   };
 
