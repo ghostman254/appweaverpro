@@ -52,11 +52,13 @@ const Index = () => {
               <div className="flex-1 max-w-2xl w-full mx-auto lg:mx-0">
                 <PaymentGate>
                   <AppBuilderForm
-                    onPreviewChange={(url, name, color, icon) => {
+                    onPreviewChange={(url, name, color, icon, navButtons, navPosition) => {
                       setPreviewUrl(url);
                       setPreviewAppName(name);
                       setPreviewThemeColor(color);
                       setPreviewIcon(icon);
+                      setPreviewNavButtons(navButtons);
+                      setPreviewNavPosition(navPosition);
                     }}
                   />
                 </PaymentGate>
