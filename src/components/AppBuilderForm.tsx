@@ -16,7 +16,11 @@ import { toast } from 'sonner';
 
 type BuildState = 'form' | 'building' | 'success' | 'error';
 
-export function AppBuilderForm() {
+interface AppBuilderFormProps {
+  onPreviewChange?: (url: string, appName: string, themeColor: string, icon: File | null) => void;
+}
+
+export function AppBuilderForm({ onPreviewChange }: AppBuilderFormProps) {
   const { user } = useAuth();
   const [buildState, setBuildState] = useState<BuildState>('form');
   const [submittedData, setSubmittedData] = useState<AppFormData | null>(null);
@@ -49,6 +53,11 @@ export function AppBuilderForm() {
   const appName = watch('appName');
   const packageName = watch('packageName');
   const themeColor = watch('themeColor');
+
+  // Push preview changes to parent
+  useEffect(() => {
+    onPreviewChange?.(websiteUrl, appName, themeColor, appIcon);
+  }, [websiteUrl, appName, themeColor, appIcon, onPreviewChange]);
 
   // Auto-generate package name when URL and app name are both valid
   useEffect(() => {
