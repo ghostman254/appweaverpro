@@ -127,7 +127,7 @@ export function NavBarConfig({ buttons, position, onButtonsChange, onPositionCha
       <div className="space-y-2">
         <label className="input-label block">Navigation Buttons ({buttons.length}/5)</label>
         
-        {buttons.map((btn) => {
+        {buttons.map((btn, i) => {
           const IconComp = getIconComponent(btn.icon);
           const isExpanded = expandedId === btn.id;
 
