@@ -16,7 +16,11 @@ import { toast } from 'sonner';
 
 type BuildState = 'form' | 'building' | 'success' | 'error';
 
-export function AppBuilderForm() {
+interface AppBuilderFormProps {
+  onPreviewChange?: (url: string, appName: string, themeColor: string, icon: File | null) => void;
+}
+
+export function AppBuilderForm({ onPreviewChange }: AppBuilderFormProps) {
   const { user } = useAuth();
   const [buildState, setBuildState] = useState<BuildState>('form');
   const [submittedData, setSubmittedData] = useState<AppFormData | null>(null);
