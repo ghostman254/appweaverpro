@@ -12,12 +12,15 @@ import { Footer } from '@/components/Footer';
 import { PaymentGate } from '@/components/PaymentGate';
 import { BackToTop } from '@/components/BackToTop';
 import { LivePhonePreview } from '@/components/LivePhonePreview';
+import type { NavButton, NavPosition } from '@/components/NavBarConfig';
 
 const Index = () => {
   const [previewUrl, setPreviewUrl] = useState('');
   const [previewAppName, setPreviewAppName] = useState('');
   const [previewThemeColor, setPreviewThemeColor] = useState('#22C55E');
   const [previewIcon, setPreviewIcon] = useState<File | null>(null);
+  const [previewNavButtons, setPreviewNavButtons] = useState<NavButton[]>([]);
+  const [previewNavPosition, setPreviewNavPosition] = useState<NavPosition>('bottom');
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
