@@ -59,8 +59,8 @@ export function AppBuilderForm({ onPreviewChange }: AppBuilderFormProps) {
 
   // Push preview changes to parent
   useEffect(() => {
-    onPreviewChange?.(websiteUrl, appName, themeColor, appIcon);
-  }, [websiteUrl, appName, themeColor, appIcon, onPreviewChange]);
+    onPreviewChange?.(websiteUrl, appName, themeColor, appIcon, navButtons, navPosition);
+  }, [websiteUrl, appName, themeColor, appIcon, navButtons, navPosition, onPreviewChange]);
 
   // Auto-generate package name when URL and app name are both valid
   useEffect(() => {
