@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link } from 'react-router-dom';
 import { Globe, Package, Type, Shield, AlertCircle, Sparkles, CheckCircle2, LogIn, Navigation } from 'lucide-react';
+import { ComparisonView } from '@/components/ComparisonView';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { IconUpload } from '@/components/IconUpload';
@@ -347,6 +348,16 @@ export function AppBuilderForm({ onPreviewChange }: AppBuilderFormProps) {
           themeColor={themeColor}
         />
       </div>
+
+      {/* Comparison View */}
+      <ComparisonView
+        currentUrl={websiteUrl}
+        currentAppName={appName}
+        currentThemeColor={themeColor}
+        currentIcon={appIcon}
+        currentNavButtons={navButtons}
+        currentNavPosition={navPosition}
+      />
 
       {/* Compliance notice */}
       <div className="bg-primary/5 border border-primary/20 rounded-xl p-4">
