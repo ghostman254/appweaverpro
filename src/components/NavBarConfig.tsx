@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { Plus, Trash2, GripVertical, Home, Search, User, Settings, ShoppingCart, Heart, Bell, Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,6 +34,30 @@ interface NavBarConfigProps {
 
 export function NavBarConfig({ buttons, position, onButtonsChange, onPositionChange, themeColor }: NavBarConfigProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const dragItem = useRef<number | null>(null);
+  const dragOverItem = useRef<number | null>(null);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+
+  const handleDragStart = useCallback((index: number) => {
+    dragItem.current = index;
+    setDragIndex(index);
+  }, []);
+
+  const handleDragEnter = useCallback((index: number) => {
+    dragOverItem.current = index;
+  }, []);
+
+  const handleDragEnd = useCallback(() => {
+    if (dragItem.current !== null && dragOverItem.current !== null && dragItem.current !== dragOverItem.current) {
+      const reordered = [...buttons];
+      const [removed] = reordered.splice(dragItem.current, 1);
+      reordered.splice(dragOverItem.current, 0, removed);
+      onButtonsChange(reordered);
+    }
+    dragItem.current = null;
+    dragOverItem.current = null;
+    setDragIndex(null);
+  }, [buttons, onButtonsChange]);
 
   const addButton = () => {
     if (buttons.length >= 5) return;
@@ -103,17 +127,28 @@ export function NavBarConfig({ buttons, position, onButtonsChange, onPositionCha
       <div className="space-y-2">
         <label className="input-label block">Navigation Buttons ({buttons.length}/5)</label>
         
-        {buttons.map((btn) => {
+        {buttons.map((btn, i) => {
           const IconComp = getIconComponent(btn.icon);
           const isExpanded = expandedId === btn.id;
 
           return (
-            <div key={btn.id} className="border border-border rounded-lg overflow-hidden">
+            <div
+              key={btn.id}
+              className={cn(
+                "border border-border rounded-lg overflow-hidden transition-opacity",
+                dragIndex === i && "opacity-40"
+              )}
+              draggable
+              onDragStart={() => handleDragStart(i)}
+              onDragEnter={() => handleDragEnter(i)}
+              onDragEnd={handleDragEnd}
+              onDragOver={(e) => e.preventDefault()}
+            >
               <div
                 className="flex items-center gap-2 p-2.5 cursor-pointer hover:bg-muted/50 transition-colors"
                 onClick={() => setExpandedId(isExpanded ? null : btn.id)}
               >
-                <GripVertical className="w-3.5 h-3.5 text-muted-foreground" />
+                <GripVertical className="w-3.5 h-3.5 text-muted-foreground cursor-grab active:cursor-grabbing" />
                 <div className="w-6 h-6 rounded flex items-center justify-center" style={{ backgroundColor: `${themeColor}20` }}>
                   <IconComp className="w-3.5 h-3.5" style={{ color: themeColor }} />
                 </div>
