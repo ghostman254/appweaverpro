@@ -34,6 +34,30 @@ interface NavBarConfigProps {
 
 export function NavBarConfig({ buttons, position, onButtonsChange, onPositionChange, themeColor }: NavBarConfigProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const dragItem = useRef<number | null>(null);
+  const dragOverItem = useRef<number | null>(null);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+
+  const handleDragStart = useCallback((index: number) => {
+    dragItem.current = index;
+    setDragIndex(index);
+  }, []);
+
+  const handleDragEnter = useCallback((index: number) => {
+    dragOverItem.current = index;
+  }, []);
+
+  const handleDragEnd = useCallback(() => {
+    if (dragItem.current !== null && dragOverItem.current !== null && dragItem.current !== dragOverItem.current) {
+      const reordered = [...buttons];
+      const [removed] = reordered.splice(dragItem.current, 1);
+      reordered.splice(dragOverItem.current, 0, removed);
+      onButtonsChange(reordered);
+    }
+    dragItem.current = null;
+    dragOverItem.current = null;
+    setDragIndex(null);
+  }, [buttons, onButtonsChange]);
 
   const addButton = () => {
     if (buttons.length >= 5) return;
