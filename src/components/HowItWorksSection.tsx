@@ -106,11 +106,17 @@ export function HowItWorksSection() {
         <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center max-w-6xl mx-auto">
           {/* Phone mockup image */}
           <div className="order-2 lg:order-1 flex justify-center lg:items-start">
-            <div className="relative animate-float">
+            <div 
+              ref={phoneRef}
+              className={cn(
+                "relative animate-float transition-all duration-300",
+                isPhoneVisible ? "animate-scale-in" : "opacity-0"
+              )}
+            >
               <img 
                 src={phoneMockup} 
                 alt="App Weaver Pro mobile mockup" 
-                className="w-full max-w-2xl lg:max-w-3xl xl:max-w-4xl transform hover:scale-[1.02] transition-transform duration-500"
+                className="w-full max-w-2xl lg:max-w-3xl xl:max-w-4xl transform hover:scale-[1.08] transition-transform duration-500"
               />
               
               {/* Floating badge */}
