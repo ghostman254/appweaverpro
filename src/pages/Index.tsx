@@ -62,9 +62,21 @@ const Index = () => {
                     }}
                   />
                 </PaymentGate>
+
+                {/* Mobile Phone Preview - shown below form on small screens */}
+                <div className="flex lg:hidden justify-center mt-8">
+                  <LivePhonePreview
+                    websiteUrl={previewUrl}
+                    appName={previewAppName}
+                    themeColor={previewThemeColor}
+                    appIcon={previewIcon}
+                    navButtons={previewNavButtons}
+                    navPosition={previewNavPosition}
+                  />
+                </div>
               </div>
 
-              {/* Live Phone Preview */}
+              {/* Desktop Phone Preview - sticky sidebar */}
               <div className="hidden lg:flex flex-shrink-0 sticky top-24">
                 <LivePhonePreview
                   websiteUrl={previewUrl}
