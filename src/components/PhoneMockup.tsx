@@ -16,7 +16,7 @@ export function PhoneMockup({ children, className }: PhoneMockupProps) {
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-24 h-6 bg-foreground rounded-b-2xl z-10" />
           
           {/* Screen content */}
-          <div className="relative w-[320px] h-[640px] overflow-hidden">
+          <div className="relative w-[375px] h-[750px] overflow-hidden">
             {children}
           </div>
           
