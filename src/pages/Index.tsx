@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Header } from '@/components/Header';
 import { HeroSection } from '@/components/HeroSection';
 import { ImageMarquee } from '@/components/ImageMarquee';
@@ -10,6 +11,7 @@ import { FAQSection } from '@/components/FAQSection';
 import { Footer } from '@/components/Footer';
 import { PaymentGate } from '@/components/PaymentGate';
 import { BackToTop } from '@/components/BackToTop';
+import { LivePhonePreview } from '@/components/LivePhonePreview';
 
 const Index = () => {
   return (
