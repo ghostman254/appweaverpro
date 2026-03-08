@@ -18,7 +18,7 @@ import { toast } from 'sonner';
 type BuildState = 'form' | 'building' | 'success' | 'error';
 
 interface AppBuilderFormProps {
-  onPreviewChange?: (url: string, appName: string, themeColor: string, icon: File | null) => void;
+  onPreviewChange?: (url: string, appName: string, themeColor: string, icon: File | null, navButtons: NavButton[], navPosition: NavPosition) => void;
 }
 
 export function AppBuilderForm({ onPreviewChange }: AppBuilderFormProps) {
