@@ -71,6 +71,8 @@ const Index = () => {
                   appName={previewAppName}
                   themeColor={previewThemeColor}
                   appIcon={previewIcon}
+                  navButtons={previewNavButtons}
+                  navPosition={previewNavPosition}
                 />
               </div>
             </div>

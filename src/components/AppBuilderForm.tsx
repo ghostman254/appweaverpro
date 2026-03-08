@@ -330,6 +330,24 @@ export function AppBuilderForm({ onPreviewChange }: AppBuilderFormProps) {
         </div>
       </div>
 
+      {/* Navigation Bar */}
+      <div className="form-section">
+        <div className="flex items-center gap-2 mb-4">
+          <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+            <Navigation className="w-4 h-4 text-primary" />
+          </div>
+          <h3 className="font-semibold text-foreground">Navigation Bar</h3>
+          <span className="text-xs text-muted-foreground ml-auto">Optional</span>
+        </div>
+        <NavBarConfig
+          buttons={navButtons}
+          position={navPosition}
+          onButtonsChange={setNavButtons}
+          onPositionChange={setNavPosition}
+          themeColor={themeColor}
+        />
+      </div>
+
       {/* Compliance notice */}
       <div className="bg-primary/5 border border-primary/20 rounded-xl p-4">
         <div className="flex items-start gap-3">
