@@ -33,7 +33,9 @@ const steps = [
 
 export function HowItWorksSection() {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const phoneRef = useRef<HTMLDivElement>(null);
   const [isVideoReady, setIsVideoReady] = useState(false);
+  const [isPhoneVisible, setIsPhoneVisible] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -48,6 +50,24 @@ export function HowItWorksSection() {
     return () => {
       video.removeEventListener('canplay', handleVideoReady);
     };
+  }, []);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsPhoneVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.3 }
+    );
+
+    if (phoneRef.current) {
+      observer.observe(phoneRef.current);
+    }
+
+    return () => observer.disconnect();
   }, []);
 
   return (
