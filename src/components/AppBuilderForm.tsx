@@ -349,6 +349,16 @@ export function AppBuilderForm({ onPreviewChange }: AppBuilderFormProps) {
         />
       </div>
 
+      {/* Comparison View */}
+      <ComparisonView
+        currentUrl={websiteUrl}
+        currentAppName={appName}
+        currentThemeColor={themeColor}
+        currentIcon={appIcon}
+        currentNavButtons={navButtons}
+        currentNavPosition={navPosition}
+      />
+
       {/* Compliance notice */}
       <div className="bg-primary/5 border border-primary/20 rounded-xl p-4">
         <div className="flex items-start gap-3">
