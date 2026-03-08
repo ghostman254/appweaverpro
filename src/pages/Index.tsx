@@ -12,12 +12,15 @@ import { Footer } from '@/components/Footer';
 import { PaymentGate } from '@/components/PaymentGate';
 import { BackToTop } from '@/components/BackToTop';
 import { LivePhonePreview } from '@/components/LivePhonePreview';
+import type { NavButton, NavPosition } from '@/components/NavBarConfig';
 
 const Index = () => {
   const [previewUrl, setPreviewUrl] = useState('');
   const [previewAppName, setPreviewAppName] = useState('');
   const [previewThemeColor, setPreviewThemeColor] = useState('#22C55E');
   const [previewIcon, setPreviewIcon] = useState<File | null>(null);
+  const [previewNavButtons, setPreviewNavButtons] = useState<NavButton[]>([]);
+  const [previewNavPosition, setPreviewNavPosition] = useState<NavPosition>('bottom');
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -49,11 +52,13 @@ const Index = () => {
               <div className="flex-1 max-w-2xl w-full mx-auto lg:mx-0">
                 <PaymentGate>
                   <AppBuilderForm
-                    onPreviewChange={(url, name, color, icon) => {
+                    onPreviewChange={(url, name, color, icon, navButtons, navPosition) => {
                       setPreviewUrl(url);
                       setPreviewAppName(name);
                       setPreviewThemeColor(color);
                       setPreviewIcon(icon);
+                      setPreviewNavButtons(navButtons);
+                      setPreviewNavPosition(navPosition);
                     }}
                   />
                 </PaymentGate>
@@ -66,6 +71,8 @@ const Index = () => {
                   appName={previewAppName}
                   themeColor={previewThemeColor}
                   appIcon={previewIcon}
+                  navButtons={previewNavButtons}
+                  navPosition={previewNavPosition}
                 />
               </div>
             </div>
