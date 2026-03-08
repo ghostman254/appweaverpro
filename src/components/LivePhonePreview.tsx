@@ -67,7 +67,7 @@ export function LivePhonePreview({ websiteUrl, appName, themeColor, appIcon, nav
 
   return (
     <div className="flex flex-col items-center gap-4">
-      <PhoneMockup>
+      <PhoneMockup className="w-[280px] sm:w-[320px] md:w-[375px]">
         <div className="relative w-full h-full bg-background">
           {/* Status bar */}
           <div className="h-7 flex items-center justify-between px-4 text-[8px] font-medium text-white" style={{ backgroundColor: themeColor }}>
