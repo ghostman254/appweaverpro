@@ -54,6 +54,11 @@ export function AppBuilderForm({ onPreviewChange }: AppBuilderFormProps) {
   const packageName = watch('packageName');
   const themeColor = watch('themeColor');
 
+  // Push preview changes to parent
+  useEffect(() => {
+    onPreviewChange?.(websiteUrl, appName, themeColor, appIcon);
+  }, [websiteUrl, appName, themeColor, appIcon, onPreviewChange]);
+
   // Auto-generate package name when URL and app name are both valid
   useEffect(() => {
     // Only auto-generate if user hasn't manually edited the package name
