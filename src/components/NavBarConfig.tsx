@@ -132,12 +132,23 @@ export function NavBarConfig({ buttons, position, onButtonsChange, onPositionCha
           const isExpanded = expandedId === btn.id;
 
           return (
-            <div key={btn.id} className="border border-border rounded-lg overflow-hidden">
+            <div
+              key={btn.id}
+              className={cn(
+                "border border-border rounded-lg overflow-hidden transition-opacity",
+                dragIndex === i && "opacity-40"
+              )}
+              draggable
+              onDragStart={() => handleDragStart(i)}
+              onDragEnter={() => handleDragEnter(i)}
+              onDragEnd={handleDragEnd}
+              onDragOver={(e) => e.preventDefault()}
+            >
               <div
                 className="flex items-center gap-2 p-2.5 cursor-pointer hover:bg-muted/50 transition-colors"
                 onClick={() => setExpandedId(isExpanded ? null : btn.id)}
               >
-                <GripVertical className="w-3.5 h-3.5 text-muted-foreground" />
+                <GripVertical className="w-3.5 h-3.5 text-muted-foreground cursor-grab active:cursor-grabbing" />
                 <div className="w-6 h-6 rounded flex items-center justify-center" style={{ backgroundColor: `${themeColor}20` }}>
                   <IconComp className="w-3.5 h-3.5" style={{ color: themeColor }} />
                 </div>
