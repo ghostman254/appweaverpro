@@ -64,6 +64,7 @@ const Admin = () => {
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [isMarkingPaid, setIsMarkingPaid] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [manualCurrency, setManualCurrency] = useState<'KES' | 'USD'>('KES');
   
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -187,6 +188,8 @@ const Admin = () => {
     setIsSearching(false);
   };
 
+  const PAYMENT_AMOUNTS: Record<'KES' | 'USD', number> = { KES: 1500, USD: 15 };
+
   const handleMarkAsPaid = async () => {
     if (!selectedUser) return;
 
@@ -205,6 +208,7 @@ const Admin = () => {
       return;
     }
 
+    const amount = PAYMENT_AMOUNTS[manualCurrency];
     const pendingPayment = existingPayments.find(p => p.payment_status === 'pending');
 
     if (pendingPayment) {
@@ -214,6 +218,8 @@ const Admin = () => {
           payment_status: 'paid',
           paid_at: new Date().toISOString(),
           payment_reference: `ADMIN_MANUAL_${Date.now()}`,
+          amount,
+          currency: manualCurrency,
         })
         .eq('id', pendingPayment.id);
 
@@ -234,8 +240,8 @@ const Admin = () => {
           payment_status: 'paid',
           paid_at: new Date().toISOString(),
           payment_reference: `ADMIN_MANUAL_${Date.now()}`,
-          amount: 0,
-          currency: 'KES',
+          amount,
+          currency: manualCurrency,
         });
 
       if (error) {
@@ -442,12 +448,36 @@ const Admin = () => {
               This will give them full access to the app builder.
             </DialogDescription>
           </DialogHeader>
+          
+          <div className="space-y-3 py-2">
+            <label className="text-sm font-medium text-foreground">Payment Currency</label>
+            <div className="flex gap-3">
+              <Button
+                type="button"
+                variant={manualCurrency === 'KES' ? 'default' : 'outline'}
+                className="flex-1"
+                onClick={() => setManualCurrency('KES')}
+              >
+                KES 1,500
+              </Button>
+              <Button
+                type="button"
+                variant={manualCurrency === 'USD' ? 'default' : 'outline'}
+                className="flex-1"
+                onClick={() => setManualCurrency('USD')}
+              >
+                USD 15
+              </Button>
+            </div>
+          </div>
+
           <DialogFooter>
             <Button
               variant="outline"
               onClick={() => {
                 setShowConfirmDialog(false);
                 setSelectedUser(null);
+                setManualCurrency('KES');
               }}
             >
               Cancel
