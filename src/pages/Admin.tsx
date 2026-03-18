@@ -448,12 +448,36 @@ const Admin = () => {
               This will give them full access to the app builder.
             </DialogDescription>
           </DialogHeader>
+          
+          <div className="space-y-3 py-2">
+            <label className="text-sm font-medium text-foreground">Payment Currency</label>
+            <div className="flex gap-3">
+              <Button
+                type="button"
+                variant={manualCurrency === 'KES' ? 'default' : 'outline'}
+                className="flex-1"
+                onClick={() => setManualCurrency('KES')}
+              >
+                KES 1,500
+              </Button>
+              <Button
+                type="button"
+                variant={manualCurrency === 'USD' ? 'default' : 'outline'}
+                className="flex-1"
+                onClick={() => setManualCurrency('USD')}
+              >
+                USD 15
+              </Button>
+            </div>
+          </div>
+
           <DialogFooter>
             <Button
               variant="outline"
               onClick={() => {
                 setShowConfirmDialog(false);
                 setSelectedUser(null);
+                setManualCurrency('KES');
               }}
             >
               Cancel
