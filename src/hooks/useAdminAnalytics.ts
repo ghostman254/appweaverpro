@@ -7,6 +7,8 @@ interface AdminAnalytics {
   pendingUsers: number;
   totalRevenue: number;
   currency: string;
+  usdTotal: number;
+  exchangeRate: number;
 }
 
 export function useAdminAnalytics() {
