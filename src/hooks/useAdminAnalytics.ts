@@ -79,8 +79,10 @@ export function useAdminAnalytics() {
         totalUsers: totalUsers || 0,
         paidUsers: paidUserIds.size,
         pendingUsers: pendingUserIds.size,
-        totalRevenue,
-        currency,
+        totalRevenue: totalRevenueKES,
+        currency: 'KES',
+        usdTotal,
+        exchangeRate: usdToKes,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch analytics');
