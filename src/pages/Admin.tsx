@@ -64,6 +64,7 @@ const Admin = () => {
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [isMarkingPaid, setIsMarkingPaid] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [manualCurrency, setManualCurrency] = useState<'KES' | 'USD'>('KES');
   
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
