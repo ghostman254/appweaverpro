@@ -7,6 +7,8 @@ interface AdminAnalytics {
   pendingUsers: number;
   totalRevenue: number;
   currency: string;
+  usdTotal: number;
+  exchangeRate: number;
 }
 
 export function useAdminAnalytics() {
@@ -16,6 +18,8 @@ export function useAdminAnalytics() {
     pendingUsers: 0,
     totalRevenue: 0,
     currency: 'KES',
+    usdTotal: 0,
+    exchangeRate: 129,
   });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -42,14 +46,31 @@ export function useAdminAnalytics() {
       // Calculate unique paid and pending users
       const paidUserIds = new Set<string>();
       const pendingUserIds = new Set<string>();
-      let totalRevenue = 0;
-      let currency = 'KES';
+      let totalRevenueKES = 0;
+      let usdTotal = 0;
+
+      // Fetch current USD to KES exchange rate
+      let usdToKes = 129; // fallback rate
+      try {
+        const rateRes = await fetch('https://open.er-api.com/v6/latest/USD');
+        const rateData = await rateRes.json();
+        if (rateData?.rates?.KES) {
+          usdToKes = rateData.rates.KES;
+        }
+      } catch {
+        // use fallback rate
+      }
 
       payments?.forEach((payment) => {
         if (payment.payment_status === 'paid') {
           paidUserIds.add(payment.user_id);
-          totalRevenue += payment.amount || 0;
-          if (payment.currency) currency = payment.currency;
+          const amt = payment.amount || 0;
+          if (payment.currency === 'USD') {
+            usdTotal += amt;
+            totalRevenueKES += amt * usdToKes;
+          } else {
+            totalRevenueKES += amt;
+          }
         } else if (payment.payment_status === 'pending') {
           // Only count as pending if not already paid
           if (!paidUserIds.has(payment.user_id)) {
@@ -62,8 +83,10 @@ export function useAdminAnalytics() {
         totalUsers: totalUsers || 0,
         paidUsers: paidUserIds.size,
         pendingUsers: pendingUserIds.size,
-        totalRevenue,
-        currency,
+        totalRevenue: totalRevenueKES,
+        currency: 'KES',
+        usdTotal,
+        exchangeRate: usdToKes,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch analytics');

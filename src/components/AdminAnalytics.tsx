@@ -61,9 +61,11 @@ export function AdminAnalytics({ onViewAllUsers }: AdminAnalyticsProps) {
     },
     {
       title: 'Total Revenue',
-      value: formatCurrency(analytics.totalRevenue, analytics.currency),
+      value: formatCurrency(analytics.totalRevenue, 'KES'),
       icon: TrendingUp,
-      description: 'Lifetime earnings',
+      description: analytics.usdTotal > 0 
+        ? `Incl. $${analytics.usdTotal} USD @ ${analytics.exchangeRate.toFixed(1)} KES/USD`
+        : 'Lifetime earnings',
       color: 'text-primary',
       bgColor: 'bg-primary/10',
       isNumeric: false,
