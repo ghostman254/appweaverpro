@@ -18,6 +18,8 @@ export function useAdminAnalytics() {
     pendingUsers: 0,
     totalRevenue: 0,
     currency: 'KES',
+    usdTotal: 0,
+    exchangeRate: 129,
   });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
