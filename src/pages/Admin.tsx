@@ -188,6 +188,8 @@ const Admin = () => {
     setIsSearching(false);
   };
 
+  const PAYMENT_AMOUNTS: Record<'KES' | 'USD', number> = { KES: 1500, USD: 15 };
+
   const handleMarkAsPaid = async () => {
     if (!selectedUser) return;
 
@@ -206,6 +208,7 @@ const Admin = () => {
       return;
     }
 
+    const amount = PAYMENT_AMOUNTS[manualCurrency];
     const pendingPayment = existingPayments.find(p => p.payment_status === 'pending');
 
     if (pendingPayment) {
@@ -215,6 +218,8 @@ const Admin = () => {
           payment_status: 'paid',
           paid_at: new Date().toISOString(),
           payment_reference: `ADMIN_MANUAL_${Date.now()}`,
+          amount,
+          currency: manualCurrency,
         })
         .eq('id', pendingPayment.id);
 
@@ -235,8 +240,8 @@ const Admin = () => {
           payment_status: 'paid',
           paid_at: new Date().toISOString(),
           payment_reference: `ADMIN_MANUAL_${Date.now()}`,
-          amount: 0,
-          currency: 'KES',
+          amount,
+          currency: manualCurrency,
         });
 
       if (error) {
