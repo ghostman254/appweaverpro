@@ -92,6 +92,18 @@ export default function Signup() {
 
     setIsLoading(false);
   };
+  const handleGoogleSignIn = async () => {
+    const { error } = await lovable.auth.signInWithOAuth("google", {
+      redirect_uri: window.location.origin,
+    });
+    if (error) {
+      toast({
+        title: 'Google sign-in failed',
+        description: error.message,
+        variant: 'destructive',
+      });
+    }
+  };
 
 
   return (
