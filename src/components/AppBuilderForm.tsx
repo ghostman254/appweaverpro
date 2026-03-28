@@ -163,6 +163,7 @@ export function AppBuilderForm({ onPreviewChange }: AppBuilderFormProps) {
       <SuccessView
         formData={submittedData}
         downloadUrl={downloadUrl}
+        buildId={completedBuildId}
         onReset={handleReset}
       />
     );
