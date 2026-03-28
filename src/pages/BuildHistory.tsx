@@ -184,22 +184,41 @@ export default function BuildHistory() {
                     </div>
                     {build.status === 'completed' && build.download_url && (
                       <div className="flex gap-2">
-                        <a href={build.download_url} target="_blank" rel="noopener noreferrer">
-                          <Button size="sm" variant="outline">
-                            <Download className="w-4 h-4 mr-2" />
-                            AAB
-                          </Button>
-                        </a>
-                        <a
-                          href={build.download_url.replace('.aab', '.apk')}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={downloadingId === build.id + '-aab'}
+                          onClick={async () => {
+                            setDownloadingId(build.id + '-aab');
+                            try {
+                              await downloadBuildArtifact(build.id, 'aab');
+                            } catch (err: any) {
+                              toast({ title: 'Download failed', description: err.message, variant: 'destructive' });
+                            } finally {
+                              setDownloadingId(null);
+                            }
+                          }}
                         >
-                          <Button size="sm">
-                            <Download className="w-4 h-4 mr-2" />
-                            APK
-                          </Button>
-                        </a>
+                          {downloadingId === build.id + '-aab' ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+                          AAB
+                        </Button>
+                        <Button
+                          size="sm"
+                          disabled={downloadingId === build.id + '-apk'}
+                          onClick={async () => {
+                            setDownloadingId(build.id + '-apk');
+                            try {
+                              await downloadBuildArtifact(build.id, 'apk');
+                            } catch (err: any) {
+                              toast({ title: 'Download failed', description: err.message, variant: 'destructive' });
+                            } finally {
+                              setDownloadingId(null);
+                            }
+                          }}
+                        >
+                          {downloadingId === build.id + '-apk' ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+                          APK
+                        </Button>
                       </div>
                     )}
                   </div>
