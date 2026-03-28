@@ -1,10 +1,14 @@
-import { CheckCircle, Download, ExternalLink, Shield, Smartphone, FileKey, Image } from 'lucide-react';
+import { useState } from 'react';
+import { CheckCircle, Download, ExternalLink, Shield, Smartphone, FileKey, Image, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
+import { downloadBuildArtifact } from '@/lib/buildApi';
 import type { AppFormData } from '@/lib/validation';
 
 interface SuccessViewProps {
   formData: AppFormData;
   downloadUrl: string;
+  buildId: string;
   onReset: () => void;
 }
 
@@ -15,20 +19,20 @@ const CHECKLIST_ITEMS = [
   { icon: Image, label: 'Valid app icon', description: '512×512 PNG format' },
 ];
 
-export function SuccessView({ formData, downloadUrl, onReset }: SuccessViewProps) {
-  // Derive APK URL from AAB URL
-  // Both AAB and APK are named with "app-release" prefix (APK is now signed)
-  const apkDownloadUrl = downloadUrl?.replace('.aab', '.apk');
+export function SuccessView({ formData, downloadUrl, buildId, onReset }: SuccessViewProps) {
+  const { toast } = useToast();
+  const [downloadingAab, setDownloadingAab] = useState(false);
+  const [downloadingApk, setDownloadingApk] = useState(false);
 
-  const handleDownloadAab = () => {
-    if (downloadUrl) {
-      window.open(downloadUrl, '_blank');
-    }
-  };
-
-  const handleDownloadApk = () => {
-    if (apkDownloadUrl) {
-      window.open(apkDownloadUrl, '_blank');
+  const handleDownload = async (type: 'aab' | 'apk') => {
+    const setLoading = type === 'aab' ? setDownloadingAab : setDownloadingApk;
+    setLoading(true);
+    try {
+      await downloadBuildArtifact(buildId, type);
+    } catch (err: any) {
+      toast({ title: 'Download failed', description: err.message, variant: 'destructive' });
+    } finally {
+      setLoading(false);
     }
   };
 
