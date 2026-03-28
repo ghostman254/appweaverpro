@@ -63,9 +63,9 @@ export function SuccessView({ formData, downloadUrl, buildId, onReset }: Success
                 For Google Play Store submission
               </p>
             </div>
-            <Button variant="hero" size="lg" onClick={handleDownloadAab}>
-              <Download className="w-5 h-5" />
-              Download .aab
+            <Button variant="hero" size="lg" onClick={() => handleDownload('aab')} disabled={downloadingAab}>
+              {downloadingAab ? <Loader2 className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5" />}
+              {downloadingAab ? 'Downloading…' : 'Download .aab'}
             </Button>
           </div>
           
@@ -77,9 +77,9 @@ export function SuccessView({ formData, downloadUrl, buildId, onReset }: Success
                 For direct installation on devices
               </p>
             </div>
-            <Button variant="outline" size="lg" onClick={handleDownloadApk}>
-              <Download className="w-5 h-5" />
-              Download .apk
+            <Button variant="outline" size="lg" onClick={() => handleDownload('apk')} disabled={downloadingApk}>
+              {downloadingApk ? <Loader2 className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5" />}
+              {downloadingApk ? 'Downloading…' : 'Download .apk'}
             </Button>
           </div>
         </div>

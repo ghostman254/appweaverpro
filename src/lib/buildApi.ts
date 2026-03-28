@@ -87,6 +87,41 @@ export async function getBuildStatus(buildId: string): Promise<BuildStatus | nul
   }
 }
 
+// Download a build artifact through the authenticated proxy
+export async function downloadBuildArtifact(buildId: string, type: 'aab' | 'apk' = 'aab'): Promise<void> {
+  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+  const { data: { session } } = await supabase.auth.getSession();
+  
+  if (!session?.access_token) {
+    throw new Error('You must be signed in to download builds');
+  }
+
+  const url = `${supabaseUrl}/functions/v1/build-android-app?download=${buildId}&type=${type}`;
+  
+  const response = await fetch(url, {
+    headers: {
+      'Authorization': `Bearer ${session.access_token}`,
+    },
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.error || `Download failed (${response.status})`);
+  }
+
+  // Trigger browser download from the response blob
+  const blob = await response.blob();
+  const filename = `app-release.${type}`;
+  const downloadUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = downloadUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(downloadUrl);
+}
+
 export function fileToBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
