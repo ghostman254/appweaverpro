@@ -69,7 +69,7 @@ export function BuildProgress({ buildId, onComplete, onError, buildPromise }: Bu
           setProgress(100);
           setCurrentStep(BUILD_STEPS.length);
           if (status.download_url) {
-            setTimeout(() => onComplete(status.download_url!), 500);
+            setTimeout(() => onComplete(status.download_url!, status.id), 500);
           } else {
             onError('Build completed but download URL is missing');
           }
