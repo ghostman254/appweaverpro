@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
+import { downloadBuildArtifact } from '@/lib/buildApi';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Download, ExternalLink, Clock, CheckCircle, XCircle, Loader2, ArrowLeft } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
+import { useToast } from '@/hooks/use-toast';
 
 interface Build {
   id: string;
@@ -25,8 +27,10 @@ interface Build {
 
 export default function BuildHistory() {
   const { user, loading: authLoading } = useAuth();
+  const { toast } = useToast();
   const [builds, setBuilds] = useState<Build[]>([]);
   const [loading, setLoading] = useState(true);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!authLoading && user) {
@@ -180,22 +184,41 @@ export default function BuildHistory() {
                     </div>
                     {build.status === 'completed' && build.download_url && (
                       <div className="flex gap-2">
-                        <a href={build.download_url} target="_blank" rel="noopener noreferrer">
-                          <Button size="sm" variant="outline">
-                            <Download className="w-4 h-4 mr-2" />
-                            AAB
-                          </Button>
-                        </a>
-                        <a
-                          href={build.download_url.replace('.aab', '.apk')}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={downloadingId === build.id + '-aab'}
+                          onClick={async () => {
+                            setDownloadingId(build.id + '-aab');
+                            try {
+                              await downloadBuildArtifact(build.id, 'aab');
+                            } catch (err: any) {
+                              toast({ title: 'Download failed', description: err.message, variant: 'destructive' });
+                            } finally {
+                              setDownloadingId(null);
+                            }
+                          }}
                         >
-                          <Button size="sm">
-                            <Download className="w-4 h-4 mr-2" />
-                            APK
-                          </Button>
-                        </a>
+                          {downloadingId === build.id + '-aab' ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+                          AAB
+                        </Button>
+                        <Button
+                          size="sm"
+                          disabled={downloadingId === build.id + '-apk'}
+                          onClick={async () => {
+                            setDownloadingId(build.id + '-apk');
+                            try {
+                              await downloadBuildArtifact(build.id, 'apk');
+                            } catch (err: any) {
+                              toast({ title: 'Download failed', description: err.message, variant: 'destructive' });
+                            } finally {
+                              setDownloadingId(null);
+                            }
+                          }}
+                        >
+                          {downloadingId === build.id + '-apk' ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+                          APK
+                        </Button>
                       </div>
                     )}
                   </div>

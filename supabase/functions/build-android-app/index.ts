@@ -605,17 +605,142 @@ Deno.serve(async (req) => {
       }
     }
 
-    // GET request - check build status (requires authentication)
+    // GET request - check build status or download artifact
     if (req.method === 'GET') {
       const buildId = url.searchParams.get('buildId');
+      const downloadBuildId = url.searchParams.get('download');
+      const fileType = url.searchParams.get('type') || 'aab'; // 'aab' or 'apk'
 
+      // --- Download proxy endpoint ---
+      if (downloadBuildId) {
+        // Verify user authentication
+        const authHeader = req.headers.get('Authorization');
+        if (!authHeader?.startsWith('Bearer ')) {
+          return new Response(
+            JSON.stringify({ error: 'Unauthorized' }),
+            { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+
+        const token = authHeader.replace('Bearer ', '');
+        const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token);
+        if (claimsError || !claimsData?.claims) {
+          return new Response(
+            JSON.stringify({ error: 'Unauthorized' }),
+            { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+
+        const userId = claimsData.claims.sub;
+
+        // Fetch build and verify ownership
+        const { data: build, error: buildError } = await supabase
+          .from('app_builds')
+          .select('*')
+          .eq('id', downloadBuildId)
+          .eq('user_id', userId)
+          .single();
+
+        if (buildError || !build || !build.download_url) {
+          return new Response(
+            JSON.stringify({ error: 'Build not found or no download available' }),
+            { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+
+        // If the download URL is NOT a GitHub release URL, redirect directly (e.g. Supabase storage signed URLs)
+        if (!build.download_url.includes('github.com')) {
+          const targetUrl = fileType === 'apk' ? build.download_url.replace('.aab', '.apk') : build.download_url;
+          return Response.redirect(targetUrl, 302);
+        }
+
+        // Proxy the download from private GitHub release
+        const githubToken = Deno.env.get('GITHUB_TOKEN');
+        if (!githubToken) {
+          return new Response(
+            JSON.stringify({ error: 'GitHub integration not configured for downloads' }),
+            { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+
+        // Convert GitHub release URL to API URL
+        // From: https://github.com/OWNER/REPO/releases/download/TAG/FILENAME
+        // To:   https://api.github.com/repos/OWNER/REPO/releases/tags/TAG
+        const ghUrlMatch = build.download_url.match(
+          /github\.com\/([^/]+)\/([^/]+)\/releases\/download\/([^/]+)\/(.+)/
+        );
+
+        if (!ghUrlMatch) {
+          return new Response(
+            JSON.stringify({ error: 'Invalid download URL format' }),
+            { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+
+        const [, owner, repo, tag, originalFilename] = ghUrlMatch;
+        const filename = fileType === 'apk' ? originalFilename.replace('.aab', '.apk') : originalFilename;
+
+        // Get release by tag to find asset download URLs
+        const releaseRes = await fetch(
+          `https://api.github.com/repos/${owner}/${repo}/releases/tags/${tag}`,
+          {
+            headers: {
+              'Accept': 'application/vnd.github+json',
+              'Authorization': `Bearer ${githubToken}`,
+              'X-GitHub-Api-Version': '2022-11-28',
+            },
+          }
+        );
+
+        if (!releaseRes.ok) {
+          console.error('Failed to fetch GitHub release:', releaseRes.status);
+          return new Response(
+            JSON.stringify({ error: 'Failed to fetch release from GitHub' }),
+            { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+
+        const releaseData = await releaseRes.json();
+        const asset = releaseData.assets?.find((a: any) => a.name === filename);
+
+        if (!asset) {
+          return new Response(
+            JSON.stringify({ error: `Asset "${filename}" not found in release` }),
+            { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+
+        // Download the asset via GitHub API (streams through the edge function)
+        const assetRes = await fetch(asset.url, {
+          headers: {
+            'Accept': 'application/octet-stream',
+            'Authorization': `Bearer ${githubToken}`,
+            'X-GitHub-Api-Version': '2022-11-28',
+          },
+        });
+
+        if (!assetRes.ok || !assetRes.body) {
+          return new Response(
+            JSON.stringify({ error: 'Failed to download asset from GitHub' }),
+            { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+
+        const contentType = fileType === 'apk' ? 'application/vnd.android.package-archive' : 'application/octet-stream';
+        return new Response(assetRes.body, {
+          headers: {
+            ...corsHeaders,
+            'Content-Type': contentType,
+            'Content-Disposition': `attachment; filename="${filename}"`,
+          },
+        });
+      }
+
+      // --- Build status endpoint ---
       if (!buildId) {
         return new Response(
           JSON.stringify({ error: 'Build ID is required' }),
-          { 
-            status: 400, 
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
-          }
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
 
@@ -624,30 +749,21 @@ Deno.serve(async (req) => {
       if (!authHeader?.startsWith('Bearer ')) {
         return new Response(
           JSON.stringify({ error: 'Unauthorized' }),
-          { 
-            status: 401, 
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
-          }
+          { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
 
-      // Verify JWT and get user claims
       const token = authHeader.replace('Bearer ', '');
       const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token);
-      
       if (claimsError || !claimsData?.claims) {
         return new Response(
           JSON.stringify({ error: 'Unauthorized' }),
-          { 
-            status: 401, 
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
-          }
+          { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
 
       const userId = claimsData.claims.sub;
 
-      // Fetch build and verify ownership
       const { data: build, error } = await supabase
         .from('app_builds')
         .select('*')
@@ -658,10 +774,7 @@ Deno.serve(async (req) => {
       if (error || !build) {
         return new Response(
           JSON.stringify({ error: 'Build not found' }),
-          { 
-            status: 404, 
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
-          }
+          { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
 

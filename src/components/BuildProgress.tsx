@@ -5,7 +5,7 @@ import { pollBuildStatus, type BuildStatus, type BuildResponse } from '@/lib/bui
 
 interface BuildProgressProps {
   buildId?: string;
-  onComplete: (downloadUrl: string) => void;
+  onComplete: (downloadUrl: string, buildId?: string) => void;
   onError: (error: string) => void;
   buildPromise?: Promise<BuildResponse>;
 }
@@ -35,7 +35,7 @@ export function BuildProgress({ buildId, onComplete, onError, buildPromise }: Bu
         if (result.status === 'completed' && result.downloadUrl) {
           setProgress(100);
           setCurrentStep(BUILD_STEPS.length);
-          setTimeout(() => onComplete(result.downloadUrl!), 500);
+          setTimeout(() => onComplete(result.downloadUrl!, result.buildId), 500);
         } else if (result.buildId) {
           // GitHub mode - need to poll
           setActiveBuildId(result.buildId);
@@ -69,7 +69,7 @@ export function BuildProgress({ buildId, onComplete, onError, buildPromise }: Bu
           setProgress(100);
           setCurrentStep(BUILD_STEPS.length);
           if (status.download_url) {
-            setTimeout(() => onComplete(status.download_url!), 500);
+            setTimeout(() => onComplete(status.download_url!, status.id), 500);
           } else {
             onError('Build completed but download URL is missing');
           }
