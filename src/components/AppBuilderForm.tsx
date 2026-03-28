@@ -121,8 +121,9 @@ export function AppBuilderForm({ onPreviewChange }: AppBuilderFormProps) {
     }
   };
 
-  const handleBuildComplete = (url: string) => {
+  const handleBuildComplete = (url: string, buildId?: string) => {
     setDownloadUrl(url);
+    setCompletedBuildId(buildId || '');
     setBuildState('success');
     toast.success('Your Android App Bundle is ready!');
   };
