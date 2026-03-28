@@ -35,7 +35,7 @@ export function BuildProgress({ buildId, onComplete, onError, buildPromise }: Bu
         if (result.status === 'completed' && result.downloadUrl) {
           setProgress(100);
           setCurrentStep(BUILD_STEPS.length);
-          setTimeout(() => onComplete(result.downloadUrl!), 500);
+          setTimeout(() => onComplete(result.downloadUrl!, result.buildId), 500);
         } else if (result.buildId) {
           // GitHub mode - need to poll
           setActiveBuildId(result.buildId);
