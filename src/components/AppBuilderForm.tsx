@@ -139,6 +139,7 @@ export function AppBuilderForm({ onPreviewChange }: AppBuilderFormProps) {
     setSubmittedData(null);
     setAppIcon(null);
     setDownloadUrl('');
+    setCompletedBuildId('');
     setBuildError('');
     setBuildPromise(undefined);
   };
