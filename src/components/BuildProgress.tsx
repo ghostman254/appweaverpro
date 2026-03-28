@@ -5,7 +5,7 @@ import { pollBuildStatus, type BuildStatus, type BuildResponse } from '@/lib/bui
 
 interface BuildProgressProps {
   buildId?: string;
-  onComplete: (downloadUrl: string) => void;
+  onComplete: (downloadUrl: string, buildId?: string) => void;
   onError: (error: string) => void;
   buildPromise?: Promise<BuildResponse>;
 }
