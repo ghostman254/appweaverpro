@@ -27,8 +27,10 @@ interface Build {
 
 export default function BuildHistory() {
   const { user, loading: authLoading } = useAuth();
+  const { toast } = useToast();
   const [builds, setBuilds] = useState<Build[]>([]);
   const [loading, setLoading] = useState(true);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!authLoading && user) {
