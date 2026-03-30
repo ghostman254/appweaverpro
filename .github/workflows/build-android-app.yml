@@ -547,6 +547,7 @@ with open('/tmp/ic_launcher_source.png', 'wb') as f:
               <color name="primary">${THEME_COLOR}</color>
               <color name="primary_dark">${THEME_COLOR}</color>
               <color name="accent">${THEME_COLOR}</color>
+              <color name="icon_background">${THEME_COLOR}</color>
               <color name="white">#FFFFFF</color>
               <color name="black">#000000</color>
           </resources>
