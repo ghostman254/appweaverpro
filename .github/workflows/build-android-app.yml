@@ -95,13 +95,42 @@ jobs:
       - name: Download app icon
         if: ${{ inputs.icon_url != '' }}
         run: |
-          curl -L "${{ inputs.icon_url }}" -o android-build/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png || echo "Failed to download icon, using default"
+          curl -L -f "${{ inputs.icon_url }}" -o /tmp/ic_launcher_raw.png || echo "Failed to download icon"
+          if [ -f /tmp/ic_launcher_raw.png ]; then
+            FILE_TYPE=$(file -b /tmp/ic_launcher_raw.png | head -1)
+            echo "Downloaded file type: $FILE_TYPE"
+            if echo "$FILE_TYPE" | grep -qi "PNG"; then
+              cp /tmp/ic_launcher_raw.png android-build/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+              echo "Valid PNG icon copied successfully"
+            else
+              echo "Downloaded file is NOT a valid PNG ($FILE_TYPE), will use generated default"
+              rm -f /tmp/ic_launcher_raw.png
+            fi
+          fi
 
       - name: Create default icon if needed
         run: |
           if [ ! -f android-build/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png ]; then
-            # Create a simple colored square as placeholder
-            convert -size 512x512 xc:"${{ inputs.theme_color }}" android-build/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png 2>/dev/null || echo "ImageMagick not available, icon may be missing"
+            sudo apt-get install -y imagemagick > /dev/null 2>&1 || true
+            convert -size 512x512 xc:"${{ inputs.theme_color }}" PNG32:android-build/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png 2>/dev/null || \
+            python3 -c "
+          import struct, zlib
+          def create_png(w, h, r, g, b):
+              raw = b''
+              for y in range(h):
+                  raw += b'\x00' + bytes([r, g, b]) * w
+              compressed = zlib.compress(raw)
+              def chunk(ctype, data):
+                  c = ctype + data
+                  return struct.pack('>I', len(data)) + c + struct.pack('>I', zlib.crc32(c) & 0xffffffff)
+              ihdr = struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)
+              return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', ihdr) + chunk(b'IDAT', compressed) + chunk(b'IEND', b'')
+          tc = '${{ inputs.theme_color }}'.lstrip('#')
+          r, g, b = int(tc[0:2],16), int(tc[2:4],16), int(tc[4:6],16)
+          with open('android-build/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png', 'wb') as f:
+              f.write(create_png(192, 192, r, g, b))
+          "
+            echo "Generated default icon"
           fi
 
       - name: Generate Android Manifest
