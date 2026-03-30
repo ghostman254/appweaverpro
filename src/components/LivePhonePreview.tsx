@@ -125,9 +125,16 @@ export function LivePhonePreview({ websiteUrl, appName, themeColor, appIcon, nav
               {isValidUrl ? (
                 <>
                   {isLoading && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-background z-10 gap-2">
-                      <Loader2 className="w-6 h-6 text-primary animate-spin" />
-                      <span className="text-[9px] text-muted-foreground">Loading preview...</span>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center z-10 gap-3" style={{ backgroundColor: themeColor }}>
+                      {iconPreview ? (
+                        <img src={iconPreview} alt="App icon" className="w-16 h-16 rounded-2xl shadow-lg" />
+                      ) : (
+                        <div className="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center">
+                          <Globe className="w-8 h-8 text-white/80" />
+                        </div>
+                      )}
+                      <span className="text-xs font-semibold text-white">{appName || 'Your App'}</span>
+                      <Loader2 className="w-5 h-5 text-white/80 animate-spin" />
                     </div>
                   )}
                   <iframe
