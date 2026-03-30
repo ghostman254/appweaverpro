@@ -88,50 +88,123 @@ jobs:
           mkdir -p android-build/app/src/main/java/$(echo "${{ inputs.package_name }}" | tr '.' '/')
           mkdir -p android-build/app/src/main/res/values
           mkdir -p android-build/app/src/main/res/drawable
+          mkdir -p android-build/app/src/main/res/mipmap-mdpi
+          mkdir -p android-build/app/src/main/res/mipmap-hdpi
+          mkdir -p android-build/app/src/main/res/mipmap-xhdpi
+          mkdir -p android-build/app/src/main/res/mipmap-xxhdpi
           mkdir -p android-build/app/src/main/res/mipmap-xxxhdpi
+          mkdir -p android-build/app/src/main/res/mipmap-anydpi-v26
           mkdir -p android-build/app/src/main/res/layout
           mkdir -p android-build/app/src/main/res/xml
 
       - name: Download app icon
         if: ${{ inputs.icon_url != '' }}
         run: |
-          curl -L -f "${{ inputs.icon_url }}" -o /tmp/ic_launcher_raw.png || echo "Failed to download icon"
-          if [ -f /tmp/ic_launcher_raw.png ]; then
-            FILE_TYPE=$(file -b /tmp/ic_launcher_raw.png | head -1)
+          curl -L -f "${{ inputs.icon_url }}" -o /tmp/ic_launcher_source.png || echo "Failed to download icon"
+          if [ -f /tmp/ic_launcher_source.png ]; then
+            FILE_TYPE=$(file -b /tmp/ic_launcher_source.png | head -1)
             echo "Downloaded file type: $FILE_TYPE"
-            if echo "$FILE_TYPE" | grep -qi "PNG"; then
-              cp /tmp/ic_launcher_raw.png android-build/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-              echo "Valid PNG icon copied successfully"
-            else
+            if ! echo "$FILE_TYPE" | grep -qi "PNG"; then
               echo "Downloaded file is NOT a valid PNG ($FILE_TYPE), will use generated default"
-              rm -f /tmp/ic_launcher_raw.png
+              rm -f /tmp/ic_launcher_source.png
             fi
           fi
 
-      - name: Create default icon if needed
+      - name: Generate launcher icon assets
         run: |
-          if [ ! -f android-build/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png ]; then
+          set -euo pipefail
+
+          # If no valid uploaded icon exists, generate a default source icon
+          if [ ! -f /tmp/ic_launcher_source.png ]; then
             sudo apt-get install -y imagemagick > /dev/null 2>&1 || true
-            convert -size 512x512 xc:"${{ inputs.theme_color }}" PNG32:android-build/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png 2>/dev/null || \
-            python3 -c "
-          import struct, zlib
-          def create_png(w, h, r, g, b):
-              raw = b''
-              for y in range(h):
-                  raw += b'\x00' + bytes([r, g, b]) * w
-              compressed = zlib.compress(raw)
-              def chunk(ctype, data):
-                  c = ctype + data
-                  return struct.pack('>I', len(data)) + c + struct.pack('>I', zlib.crc32(c) & 0xffffffff)
-              ihdr = struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)
-              return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', ihdr) + chunk(b'IDAT', compressed) + chunk(b'IEND', b'')
-          tc = '${{ inputs.theme_color }}'.lstrip('#')
-          r, g, b = int(tc[0:2],16), int(tc[2:4],16), int(tc[4:6],16)
-          with open('android-build/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png', 'wb') as f:
-              f.write(create_png(192, 192, r, g, b))
-          "
-            echo "Generated default icon"
+            if command -v convert >/dev/null 2>&1; then
+              convert -size 512x512 xc:"${{ inputs.theme_color }}" PNG32:/tmp/ic_launcher_source.png
+            else
+              python3 -c "
+import struct, zlib
+
+def create_png(w, h, r, g, b):
+    raw = b''
+    for _ in range(h):
+        raw += b'\x00' + bytes([r, g, b]) * w
+    compressed = zlib.compress(raw)
+    def chunk(ctype, data):
+        c = ctype + data
+        return struct.pack('>I', len(data)) + c + struct.pack('>I', zlib.crc32(c) & 0xffffffff)
+    ihdr = struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)
+    return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', ihdr) + chunk(b'IDAT', compressed) + chunk(b'IEND', b'')
+
+tc = '${{ inputs.theme_color }}'.lstrip('#')
+r, g, b = int(tc[0:2],16), int(tc[2:4],16), int(tc[4:6],16)
+with open('/tmp/ic_launcher_source.png', 'wb') as f:
+    f.write(create_png(512, 512, r, g, b))
+"
+            fi
+            echo "Generated default source icon"
           fi
+
+          sudo apt-get install -y imagemagick > /dev/null 2>&1 || true
+
+          make_legacy_icon() {
+            local size="$1"
+            local out="$2"
+            if command -v convert >/dev/null 2>&1; then
+              convert /tmp/ic_launcher_source.png -alpha on -background none -resize "${size}x${size}" -gravity center -extent "${size}x${size}" PNG32:"${out}"
+            else
+              cp /tmp/ic_launcher_source.png "${out}"
+            fi
+          }
+
+          make_foreground_icon() {
+            local size="$1"
+            local fg="$2"
+            local out="$3"
+            if command -v convert >/dev/null 2>&1; then
+              convert /tmp/ic_launcher_source.png -alpha on -background none -resize "${fg}x${fg}" -gravity center -extent "${size}x${size}" PNG32:"${out}"
+            else
+              cp /tmp/ic_launcher_source.png "${out}"
+            fi
+          }
+
+          # Legacy launcher icons (used by older launchers and splash fallback)
+          make_legacy_icon 48 android-build/app/src/main/res/mipmap-mdpi/ic_launcher.png
+          make_legacy_icon 72 android-build/app/src/main/res/mipmap-hdpi/ic_launcher.png
+          make_legacy_icon 96 android-build/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          make_legacy_icon 144 android-build/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          make_legacy_icon 192 android-build/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+
+          # Round launcher icons
+          make_legacy_icon 48 android-build/app/src/main/res/mipmap-mdpi/ic_launcher_round.png
+          make_legacy_icon 72 android-build/app/src/main/res/mipmap-hdpi/ic_launcher_round.png
+          make_legacy_icon 96 android-build/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
+          make_legacy_icon 144 android-build/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
+          make_legacy_icon 192 android-build/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+
+          # Adaptive icon foreground layers with safe padding
+          make_foreground_icon 48 32 android-build/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png
+          make_foreground_icon 72 48 android-build/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png
+          make_foreground_icon 96 64 android-build/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png
+          make_foreground_icon 144 96 android-build/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png
+          make_foreground_icon 192 128 android-build/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png
+
+          # Adaptive icon XML (Android 8+)
+          cat > android-build/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml << 'ICON_XML_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/icon_background" />
+              <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+          </adaptive-icon>
+          ICON_XML_EOF
+
+          cat > android-build/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml << 'ICON_ROUND_XML_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/icon_background" />
+              <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+          </adaptive-icon>
+          ICON_ROUND_XML_EOF
+
+          echo "Launcher icon assets generated successfully"
 
       - name: Generate Android Manifest
         run: |
@@ -148,7 +221,7 @@ jobs:
                   android:allowBackup="true"
                   android:icon="@mipmap/ic_launcher"
                   android:label="${{ inputs.app_name }}"
-                  android:roundIcon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher_round"
                   android:supportsRtl="true"
                   android:theme="@style/Theme.WebViewApp"
                   android:usesCleartextTraffic="true"
@@ -157,6 +230,7 @@ jobs:
                   <activity
                       android:name=".MainActivity"
                       android:exported="true"
+                      android:theme="@style/Theme.WebViewApp.Splash"
                       android:configChanges="orientation|screenSize|keyboardHidden"
                       android:launchMode="singleTop">
                       <intent-filter>
