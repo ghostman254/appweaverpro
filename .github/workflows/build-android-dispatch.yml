@@ -123,24 +123,22 @@ jobs:
               convert -size 512x512 xc:"${{ inputs.theme_color }}" PNG32:/tmp/ic_launcher_source.png
             else
               python3 -c "
-import struct, zlib
-
-def create_png(w, h, r, g, b):
-    raw = b''
-    for _ in range(h):
-        raw += b'\x00' + bytes([r, g, b]) * w
-    compressed = zlib.compress(raw)
-    def chunk(ctype, data):
-        c = ctype + data
-        return struct.pack('>I', len(data)) + c + struct.pack('>I', zlib.crc32(c) & 0xffffffff)
-    ihdr = struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)
-    return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', ihdr) + chunk(b'IDAT', compressed) + chunk(b'IEND', b'')
-
-tc = '${{ inputs.theme_color }}'.lstrip('#')
-r, g, b = int(tc[0:2],16), int(tc[2:4],16), int(tc[4:6],16)
-with open('/tmp/ic_launcher_source.png', 'wb') as f:
-    f.write(create_png(512, 512, r, g, b))
-"
+              import struct, zlib
+              def create_png(w, h, r, g, b):
+                  raw = b''
+                  for _ in range(h):
+                      raw += b'\x00' + bytes([r, g, b]) * w
+                  compressed = zlib.compress(raw)
+                  def chunk(ctype, data):
+                      c = ctype + data
+                      return struct.pack('>I', len(data)) + c + struct.pack('>I', zlib.crc32(c) & 0xffffffff)
+                  ihdr = struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)
+                  return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', ihdr) + chunk(b'IDAT', compressed) + chunk(b'IEND', b'')
+              tc = '${{ inputs.theme_color }}'.lstrip('#')
+              r, g, b = int(tc[0:2],16), int(tc[2:4],16), int(tc[4:6],16)
+              with open('/tmp/ic_launcher_source.png', 'wb') as f:
+                  f.write(create_png(512, 512, r, g, b))
+              "
             fi
             echo "Generated default source icon"
           fi
