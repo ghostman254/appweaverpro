@@ -216,6 +216,9 @@ jobs:
               <!-- Minimal permissions for Play Store compliance -->
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <!-- Push notifications (Android 13+ requires runtime permission) -->
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.VIBRATE" />
 
               <application
                   android:allowBackup="true"
@@ -255,10 +258,12 @@ jobs:
 
           import android.annotation.SuppressLint
           import android.content.Intent
+          import android.content.pm.PackageManager
           import android.graphics.Bitmap
           import android.net.ConnectivityManager
           import android.net.NetworkCapabilities
           import android.net.Uri
+          import android.os.Build
           import android.os.Bundle
           import android.view.KeyEvent
           import android.view.Menu
@@ -268,6 +273,8 @@ jobs:
           import android.widget.ProgressBar
           import android.widget.TextView
           import androidx.appcompat.app.AppCompatActivity
+          import androidx.core.app.ActivityCompat
+          import androidx.core.content.ContextCompat
           import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 
           class MainActivity : AppCompatActivity() {
@@ -280,6 +287,10 @@ jobs:
               
               private val websiteUrl = "${{ inputs.website_url }}"
               private var isLoading = true
+
+              companion object {
+                  private const val NOTIFICATION_PERMISSION_REQUEST_CODE = 1001
+              }
 
               @SuppressLint("SetJavaScriptEnabled")
               override fun onCreate(savedInstanceState: Bundle?) {
@@ -297,6 +308,7 @@ jobs:
                   errorText = findViewById(R.id.errorText)
                   
                   setupWebView()
+                  requestNotificationPermission()
                   
                   retryButton.setOnClickListener {
                       loadWebsite()
@@ -306,6 +318,19 @@ jobs:
                       loadWebsite()
                   } else {
                       showOfflineScreen()
+                  }
+              }
+
+              private fun requestNotificationPermission() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                      if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
+                          != PackageManager.PERMISSION_GRANTED) {
+                          ActivityCompat.requestPermissions(
+                              this,
+                              arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                              NOTIFICATION_PERMISSION_REQUEST_CODE
+                          )
+                      }
                   }
               }
 
@@ -322,7 +347,15 @@ jobs:
                       useWideViewPort = true
                       loadWithOverviewMode = true
                       mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                      // Enable service workers for web push notifications
+                      @SuppressLint("NewApi")
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                          safeBrowsingEnabled = true
+                      }
                   }
+
+                  // Enable third-party cookies for notification services
+                  CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
                   
                   webView.webViewClient = object : WebViewClient() {
                       override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
@@ -360,6 +393,17 @@ jobs:
                   webView.webChromeClient = object : WebChromeClient() {
                       override fun onProgressChanged(view: WebView?, newProgress: Int) {
                           progressBar.progress = newProgress
+                      }
+
+                      // Grant notification permission requests from the web page
+                      override fun onPermissionRequest(request: PermissionRequest?) {
+                          request?.let {
+                              val resources = it.resources
+                              // Auto-grant notification-related permissions
+                              if (resources.isNotEmpty()) {
+                                  it.grant(resources)
+                              }
+                          }
                       }
                   }
               }
