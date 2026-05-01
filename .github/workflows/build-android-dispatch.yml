@@ -236,12 +236,32 @@ jobs:
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               package="${{ inputs.package_name }}">
 
-              <!-- Minimal permissions for Play Store compliance -->
+              <!-- Network -->
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-              <!-- Push notifications (Android 13+ requires runtime permission) -->
+              <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+              <!-- Notifications & feedback -->
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
               <uses-permission android:name="android.permission.VIBRATE" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />
+              <!-- Camera & microphone (for getUserMedia in WebView) -->
+              <uses-permission android:name="android.permission.CAMERA" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <uses-feature android:name="android.hardware.camera" android:required="false" />
+              <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+              <uses-feature android:name="android.hardware.microphone" android:required="false" />
+              <!-- Location (for navigator.geolocation) -->
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+              <uses-feature android:name="android.hardware.location" android:required="false" />
+              <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+              <!-- File access for upload/download (input type="file") -->
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+              <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+              <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+              <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+              <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
               <application
                   android:allowBackup="true"
@@ -312,31 +332,36 @@ jobs:
               private var isLoading = true
 
               companion object {
-                  private const val NOTIFICATION_PERMISSION_REQUEST_CODE = 1001
+                  private const val RUNTIME_PERMISSION_REQUEST_CODE = 1001
+                  private const val FILE_CHOOSER_REQUEST_CODE = 2001
               }
+
+              private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
+              private var pendingGeoOrigin: String? = null
+              private var pendingGeoCallback: GeolocationPermissions.Callback? = null
 
               @SuppressLint("SetJavaScriptEnabled")
               override fun onCreate(savedInstanceState: Bundle?) {
                   // Install splash screen before super.onCreate()
                   val splashScreen = installSplashScreen()
                   splashScreen.setKeepOnScreenCondition { isLoading }
-                  
+
                   super.onCreate(savedInstanceState)
                   setContentView(R.layout.activity_main)
-                  
+
                   webView = findViewById(R.id.webView)
                   progressBar = findViewById(R.id.progressBar)
                   offlineLayout = findViewById(R.id.offlineLayout)
                   retryButton = findViewById(R.id.retryButton)
                   errorText = findViewById(R.id.errorText)
-                  
+
                   setupWebView()
-                  requestNotificationPermission()
-                  
+                  requestAppPermissions()
+
                   retryButton.setOnClickListener {
                       loadWebsite()
                   }
-                  
+
                   if (isNetworkAvailable()) {
                       loadWebsite()
                   } else {
@@ -344,16 +369,52 @@ jobs:
                   }
               }
 
-              private fun requestNotificationPermission() {
+              private fun requestAppPermissions() {
+                  val needed = mutableListOf<String>()
+                  val candidates = mutableListOf(
+                      android.Manifest.permission.CAMERA,
+                      android.Manifest.permission.RECORD_AUDIO,
+                      android.Manifest.permission.ACCESS_FINE_LOCATION,
+                      android.Manifest.permission.ACCESS_COARSE_LOCATION
+                  )
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                      if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
-                          != PackageManager.PERMISSION_GRANTED) {
-                          ActivityCompat.requestPermissions(
-                              this,
-                              arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
-                              NOTIFICATION_PERMISSION_REQUEST_CODE
-                          )
+                      candidates.add(android.Manifest.permission.POST_NOTIFICATIONS)
+                      candidates.add(android.Manifest.permission.READ_MEDIA_IMAGES)
+                      candidates.add(android.Manifest.permission.READ_MEDIA_VIDEO)
+                      candidates.add(android.Manifest.permission.READ_MEDIA_AUDIO)
+                  } else {
+                      candidates.add(android.Manifest.permission.READ_EXTERNAL_STORAGE)
+                  }
+                  for (p in candidates) {
+                      if (ContextCompat.checkSelfPermission(this, p) != PackageManager.PERMISSION_GRANTED) {
+                          needed.add(p)
                       }
+                  }
+                  if (needed.isNotEmpty()) {
+                      ActivityCompat.requestPermissions(this, needed.toTypedArray(), RUNTIME_PERMISSION_REQUEST_CODE)
+                  }
+              }
+
+              override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+                  super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+                  if (requestCode == RUNTIME_PERMISSION_REQUEST_CODE) {
+                      // If a geolocation prompt was waiting, resolve it now
+                      pendingGeoCallback?.let { cb ->
+                          val granted = ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                                        ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                          cb.invoke(pendingGeoOrigin ?: "", granted, true)
+                          pendingGeoCallback = null
+                          pendingGeoOrigin = null
+                      }
+                  }
+              }
+
+              override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+                  super.onActivityResult(requestCode, resultCode, data)
+                  if (requestCode == FILE_CHOOSER_REQUEST_CODE) {
+                      val results: Array<Uri>? = WebChromeClient.FileChooserParams.parseResult(resultCode, data)
+                      fileUploadCallback?.onReceiveValue(results)
+                      fileUploadCallback = null
                   }
               }
 
@@ -370,6 +431,13 @@ jobs:
                       useWideViewPort = true
                       loadWithOverviewMode = true
                       mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                      // Allow getUserMedia / autoplay media without a prior user gesture
+                      mediaPlaybackRequiresUserGesture = false
+                      // Allow access to local files (needed for some uploads/downloads)
+                      allowFileAccess = true
+                      allowContentAccess = true
+                      // Enable HTML5 Geolocation API
+                      setGeolocationEnabled(true)
                       // Enable service workers for web push notifications
                       @SuppressLint("NewApi")
                       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -418,14 +486,44 @@ jobs:
                           progressBar.progress = newProgress
                       }
 
-                      // Grant notification permission requests from the web page
+                      // Auto-grant ALL permissions the web page requests (camera, mic, midi, protected media, etc.)
                       override fun onPermissionRequest(request: PermissionRequest?) {
-                          request?.let {
-                              val resources = it.resources
-                              // Auto-grant notification-related permissions
-                              if (resources.isNotEmpty()) {
-                                  it.grant(resources)
-                              }
+                          request?.let { it.grant(it.resources) }
+                      }
+
+                      // Geolocation: ensure runtime location permission, then grant to the page
+                      override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: GeolocationPermissions.Callback?) {
+                          if (callback == null) return
+                          val hasPerm = ContextCompat.checkSelfPermission(this@MainActivity, android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                                        ContextCompat.checkSelfPermission(this@MainActivity, android.Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                          if (hasPerm) {
+                              callback.invoke(origin ?: "", true, true)
+                          } else {
+                              pendingGeoOrigin = origin
+                              pendingGeoCallback = callback
+                              ActivityCompat.requestPermissions(
+                                  this@MainActivity,
+                                  arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION),
+                                  RUNTIME_PERMISSION_REQUEST_CODE
+                              )
+                          }
+                      }
+
+                      // Support <input type="file"> uploads (image/video pickers, camera capture)
+                      override fun onShowFileChooser(
+                          webView: WebView?,
+                          filePathCallback: ValueCallback<Array<Uri>>?,
+                          fileChooserParams: FileChooserParams?
+                      ): Boolean {
+                          fileUploadCallback?.onReceiveValue(null)
+                          fileUploadCallback = filePathCallback
+                          return try {
+                              val intent = fileChooserParams?.createIntent()
+                              startActivityForResult(intent, FILE_CHOOSER_REQUEST_CODE)
+                              true
+                          } catch (e: Exception) {
+                              fileUploadCallback = null
+                              false
                           }
                       }
                   }
