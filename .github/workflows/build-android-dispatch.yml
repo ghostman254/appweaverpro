@@ -155,18 +155,23 @@ jobs:
             fi
           }
 
-          make_foreground_icon() {
+          # Adaptive icon foreground: full 108dp-equivalent canvas, icon fills ~95% of safe zone (72dp).
+          # Adaptive icons get masked by the launcher; foreground PNG must be at adaptive size, not legacy size.
+          # Density adaptive sizes: mdpi=108, hdpi=162, xhdpi=216, xxhdpi=324, xxxhdpi=432
+          make_adaptive_foreground() {
             local size="$1"
-            local fg="$2"
-            local out="$3"
+            local out="$2"
+            # Inner safe zone is 66% of canvas; we fill ~92% of safe zone so the icon is large and visible
+            local inner=$(( size * 66 / 100 ))
             if command -v convert >/dev/null 2>&1; then
-              convert /tmp/ic_launcher_source.png -alpha on -background none -resize "${fg}x${fg}" -gravity center -extent "${size}x${size}" PNG32:"${out}"
+              convert /tmp/ic_launcher_source.png -alpha on -background none -resize "${inner}x${inner}" -gravity center -extent "${size}x${size}" PNG32:"${out}"
             else
               cp /tmp/ic_launcher_source.png "${out}"
             fi
           }
 
-          # Legacy launcher icons (used by older launchers and splash fallback)
+          # Legacy launcher icons (used by Android 7 and older, and as fallback)
+          # These should show the user's icon directly with no background color around it
           make_legacy_icon 48 android-build/app/src/main/res/mipmap-mdpi/ic_launcher.png
           make_legacy_icon 72 android-build/app/src/main/res/mipmap-hdpi/ic_launcher.png
           make_legacy_icon 96 android-build/app/src/main/res/mipmap-xhdpi/ic_launcher.png
@@ -180,18 +185,36 @@ jobs:
           make_legacy_icon 144 android-build/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
           make_legacy_icon 192 android-build/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
 
-          # Adaptive icon foreground layers with safe padding
-          make_foreground_icon 48 32 android-build/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png
-          make_foreground_icon 72 48 android-build/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png
-          make_foreground_icon 96 64 android-build/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png
-          make_foreground_icon 144 96 android-build/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png
-          make_foreground_icon 192 128 android-build/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png
+          # Adaptive icon foreground layers at proper 108dp adaptive sizes (per density)
+          make_adaptive_foreground 108 android-build/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png
+          make_adaptive_foreground 162 android-build/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png
+          make_adaptive_foreground 216 android-build/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png
+          make_adaptive_foreground 324 android-build/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png
+          make_adaptive_foreground 432 android-build/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png
 
-          # Adaptive icon XML (Android 8+)
+          # Adaptive icon background: use the user's icon scaled to fill the entire canvas
+          # so the launcher mask shows the icon itself, not just the theme color.
+          make_adaptive_background() {
+            local size="$1"
+            local out="$2"
+            if command -v convert >/dev/null 2>&1; then
+              convert /tmp/ic_launcher_source.png -alpha on -background "${{ inputs.theme_color }}" -resize "${size}x${size}^" -gravity center -extent "${size}x${size}" -alpha remove PNG32:"${out}"
+            else
+              cp /tmp/ic_launcher_source.png "${out}"
+            fi
+          }
+
+          make_adaptive_background 108 android-build/app/src/main/res/mipmap-mdpi/ic_launcher_background.png
+          make_adaptive_background 162 android-build/app/src/main/res/mipmap-hdpi/ic_launcher_background.png
+          make_adaptive_background 216 android-build/app/src/main/res/mipmap-xhdpi/ic_launcher_background.png
+          make_adaptive_background 324 android-build/app/src/main/res/mipmap-xxhdpi/ic_launcher_background.png
+          make_adaptive_background 432 android-build/app/src/main/res/mipmap-xxxhdpi/ic_launcher_background.png
+
+          # Adaptive icon XML (Android 8+) — background uses themed image so the icon fills the whole tile
           cat > android-build/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml << 'ICON_XML_EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="@color/icon_background" />
+              <background android:drawable="@mipmap/ic_launcher_background" />
               <foreground android:drawable="@mipmap/ic_launcher_foreground" />
           </adaptive-icon>
           ICON_XML_EOF
@@ -199,7 +222,7 @@ jobs:
           cat > android-build/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml << 'ICON_ROUND_XML_EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="@color/icon_background" />
+              <background android:drawable="@mipmap/ic_launcher_background" />
               <foreground android:drawable="@mipmap/ic_launcher_foreground" />
           </adaptive-icon>
           ICON_ROUND_XML_EOF
