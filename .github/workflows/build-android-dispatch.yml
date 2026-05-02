@@ -1090,13 +1090,20 @@ jobs:
 
             # Prefer a concise excerpt from Gradle output (when the build step is what failed)
             if [ "${{ steps.build_aab.outcome }}" == "failure" ] && [ -f "android-build/gradle-build.log" ]; then
+              # Extract Kotlin/Java compiler error lines (these appear above "FAILURE")
+              COMPILE_ERRORS=$(grep -E "^(e: |w: |error: )|\.kt:[0-9]+|\.java:[0-9]+:.*error" android-build/gradle-build.log | head -n 40 || true)
               FAIL_LINE=$(grep -n -m1 "FAILURE: Build failed with an exception" android-build/gradle-build.log | cut -d: -f1 || true)
               if [ -n "$FAIL_LINE" ]; then
                 START=$((FAIL_LINE))
                 END=$((FAIL_LINE+60))
-                ERROR_EXCERPT=$(sed -n "${START},${END}p" android-build/gradle-build.log)
+                FAIL_BLOCK=$(sed -n "${START},${END}p" android-build/gradle-build.log)
               else
-                ERROR_EXCERPT=$(tail -n 80 android-build/gradle-build.log)
+                FAIL_BLOCK=$(tail -n 80 android-build/gradle-build.log)
+              fi
+              if [ -n "$COMPILE_ERRORS" ]; then
+                ERROR_EXCERPT="Compiler errors:"$'\n'"$COMPILE_ERRORS"$'\n\n'"$FAIL_BLOCK"
+              else
+                ERROR_EXCERPT="$FAIL_BLOCK"
               fi
             fi
 
@@ -1119,7 +1126,7 @@ jobs:
           STATUS_JSON=$(printf '%s' "$STATUS" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')
           DOWNLOAD_URL_JSON=$(printf '%s' "$DOWNLOAD_URL" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')
           ERROR_STEP_JSON=$(printf '%s' "$ERROR_STEP" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')
-          ERROR_EXCERPT_JSON=$(printf '%s' "$ERROR_EXCERPT" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()[:500]))')
+          ERROR_EXCERPT_JSON=$(printf '%s' "$ERROR_EXCERPT" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()[:2500]))')
 
           # Build the JSON payload
           PAYLOAD="{\"build_id\": \"${{ inputs.build_id }}\", \"status\": $STATUS_JSON, \"download_url\": $DOWNLOAD_URL_JSON, \"error_step\": $ERROR_STEP_JSON, \"error_excerpt\": $ERROR_EXCERPT_JSON}"
