@@ -438,8 +438,7 @@ jobs:
                       allowContentAccess = true
                       // Enable HTML5 Geolocation API
                       setGeolocationEnabled(true)
-                      // Enable service workers for web push notifications
-                      @SuppressLint("NewApi")
+                      // Enable Safe Browsing on supported API levels
                       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                           safeBrowsingEnabled = true
                       }
