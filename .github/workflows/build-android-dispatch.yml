@@ -517,7 +517,10 @@ jobs:
                           fileUploadCallback?.onReceiveValue(null)
                           fileUploadCallback = filePathCallback
                           return try {
-                              val intent = fileChooserParams?.createIntent()
+                              val intent = fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                                  addCategory(Intent.CATEGORY_OPENABLE)
+                                  type = "*/*"
+                              }
                               startActivityForResult(intent, FILE_CHOOSER_REQUEST_CODE)
                               true
                           } catch (e: Exception) {
