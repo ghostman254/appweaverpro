@@ -102,7 +102,7 @@ jobs:
       - name: Download app icon
         if: ${{ inputs.icon_url != '' }}
         run: |
-          curl -L -f "${{ inputs.icon_url }}" -o /tmp/ic_launcher_source.png || echo "Failed to download icon"
+          curl -L -f --retry 2 --connect-timeout 20 "${{ inputs.icon_url }}" -o /tmp/ic_launcher_source.png || echo "Failed to download uploaded icon; will use neutral fallback icon"
           if [ -f /tmp/ic_launcher_source.png ]; then
             FILE_TYPE=$(file -b /tmp/ic_launcher_source.png | head -1)
             echo "Downloaded file type: $FILE_TYPE"
@@ -113,14 +113,25 @@ jobs:
           fi
 
       - name: Generate launcher icon assets
+        env:
+          APP_NAME: ${{ inputs.app_name }}
+          THEME_COLOR: ${{ inputs.theme_color }}
         run: |
           set -euo pipefail
 
-          # If no valid uploaded icon exists, generate a default source icon
+          # If no valid uploaded icon exists, generate a neutral initials icon.
+          # Never use the theme color as the launcher icon fallback.
           if [ ! -f /tmp/ic_launcher_source.png ]; then
             sudo apt-get install -y imagemagick > /dev/null 2>&1 || true
             if command -v convert >/dev/null 2>&1; then
-              convert -size 512x512 xc:"${{ inputs.theme_color }}" PNG32:/tmp/ic_launcher_source.png
+              INITIALS=$(python3 - <<'PY'
+              import os, re
+              words = re.findall(r'[A-Za-z0-9]+', os.environ.get('APP_NAME', 'App'))
+              initials = ''.join(w[0] for w in words[:2]).upper() or 'A'
+              print(initials[:2])
+              PY
+              )
+              convert -size 512x512 xc:'#F7F7F2' -gravity center -fill '#111827' -font DejaVu-Sans-Bold -pointsize 156 -annotate 0 "$INITIALS" PNG32:/tmp/ic_launcher_source.png
             else
               python3 -c "
               import struct, zlib
@@ -134,13 +145,11 @@ jobs:
                       return struct.pack('>I', len(data)) + c + struct.pack('>I', zlib.crc32(c) & 0xffffffff)
                   ihdr = struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)
                   return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', ihdr) + chunk(b'IDAT', compressed) + chunk(b'IEND', b'')
-              tc = '${{ inputs.theme_color }}'.lstrip('#')
-              r, g, b = int(tc[0:2],16), int(tc[2:4],16), int(tc[4:6],16)
               with open('/tmp/ic_launcher_source.png', 'wb') as f:
-                  f.write(create_png(512, 512, r, g, b))
+                  f.write(create_png(512, 512, 247, 247, 242))
               "
             fi
-            echo "Generated default source icon"
+            echo "Generated neutral fallback source icon"
           fi
 
           sudo apt-get install -y imagemagick > /dev/null 2>&1 || true
@@ -658,7 +667,7 @@ jobs:
               <color name="primary">${THEME_COLOR}</color>
               <color name="primary_dark">${THEME_COLOR}</color>
               <color name="accent">${THEME_COLOR}</color>
-              <color name="icon_background">${THEME_COLOR}</color>
+              <color name="splash_background">#FFFFFF</color>
               <color name="white">#FFFFFF</color>
               <color name="black">#000000</color>
           </resources>
@@ -676,7 +685,9 @@ jobs:
               </style>
               
               <style name="Theme.WebViewApp.Splash" parent="Theme.SplashScreen">
-                  <item name="windowSplashScreenBackground">@color/primary</item>
+                  <item name="windowSplashScreenBackground">@color/splash_background</item>
+                  <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+                  <item name="windowSplashScreenIconBackgroundColor">@color/splash_background</item>
                   <item name="postSplashScreenTheme">@style/Theme.WebViewApp</item>
               </style>
           </resources>
