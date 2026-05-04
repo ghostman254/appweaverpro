@@ -123,30 +123,17 @@ jobs:
           if [ ! -f /tmp/ic_launcher_source.png ]; then
             sudo apt-get install -y imagemagick > /dev/null 2>&1 || true
             if command -v convert >/dev/null 2>&1; then
-              INITIALS=$(python3 - <<'PY'
-              import os, re
-              words = re.findall(r'[A-Za-z0-9]+', os.environ.get('APP_NAME', 'App'))
-              initials = ''.join(w[0] for w in words[:2]).upper() or 'A'
-              print(initials[:2])
-              PY
-              )
+              INITIALS=$(python3 -c "import os,re; w=re.findall(r'[A-Za-z0-9]+', os.environ.get('APP_NAME','App')); print((''.join(x[0] for x in w[:2]).upper() or 'A')[:2])")
               convert -size 512x512 xc:'#F7F7F2' -gravity center -fill '#111827' -font DejaVu-Sans-Bold -pointsize 156 -annotate 0 "$INITIALS" PNG32:/tmp/ic_launcher_source.png
             else
-              python3 -c "
-              import struct, zlib
-              def create_png(w, h, r, g, b):
-                  raw = b''
-                  for _ in range(h):
-                      raw += b'\x00' + bytes([r, g, b]) * w
-                  compressed = zlib.compress(raw)
-                  def chunk(ctype, data):
-                      c = ctype + data
-                      return struct.pack('>I', len(data)) + c + struct.pack('>I', zlib.crc32(c) & 0xffffffff)
-                  ihdr = struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)
-                  return b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', ihdr) + chunk(b'IDAT', compressed) + chunk(b'IEND', b'')
-              with open('/tmp/ic_launcher_source.png', 'wb') as f:
-                  f.write(create_png(512, 512, 247, 247, 242))
-              "
+              python3 -c "import struct,zlib;
+w=h=512;r,g,b=247,247,242;
+raw=b''.join(b'\x00'+bytes([r,g,b])*w for _ in range(h));
+comp=zlib.compress(raw);
+def ck(t,d):
+ c=t+d
+ return struct.pack('>I',len(d))+c+struct.pack('>I',zlib.crc32(c)&0xffffffff)
+open('/tmp/ic_launcher_source.png','wb').write(b'\x89PNG\r\n\x1a\n'+ck(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+ck(b'IDAT',comp)+ck(b'IEND',b''))"
             fi
             echo "Generated neutral fallback source icon"
           fi
@@ -198,13 +185,12 @@ jobs:
           make_adaptive_layers 324 259 android-build/app/src/main/res/mipmap-xxhdpi
           make_adaptive_layers 432 346 android-build/app/src/main/res/mipmap-xxxhdpi
 
-          cat > android-build/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml << 'ICON_XML_EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="@mipmap/ic_launcher_background" />
-              <foreground android:drawable="@mipmap/ic_launcher_foreground" />
-          </adaptive-icon>
-          ICON_XML_EOF
+          mkdir -p android-build/app/src/main/res/mipmap-anydpi-v26
+          printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' \
+            '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">' \
+            '    <background android:drawable="@mipmap/ic_launcher_background" />' \
+            '    <foreground android:drawable="@mipmap/ic_launcher_foreground" />' \
+            '</adaptive-icon>' > android-build/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
 
           cp android-build/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android-build/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 
