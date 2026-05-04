@@ -96,26 +96,25 @@ jobs:
           mkdir -p android-build/app/src/main/res/mipmap-xxhdpi
           mkdir -p android-build/app/src/main/res/mipmap-xxxhdpi
           mkdir -p android-build/app/src/main/res/mipmap-anydpi-v26
+          mkdir -p android-build/app/src/main/res/drawable-nodpi
           mkdir -p android-build/app/src/main/res/layout
           mkdir -p android-build/app/src/main/res/xml
 
       - name: Download app icon
         if: ${{ inputs.icon_url != '' }}
         run: |
-          curl -L -f --retry 2 --connect-timeout 20 "${{ inputs.icon_url }}" -o /tmp/ic_launcher_source.png || echo "Failed to download uploaded icon; will use neutral fallback icon"
-          if [ -f /tmp/ic_launcher_source.png ]; then
-            FILE_TYPE=$(file -b /tmp/ic_launcher_source.png | head -1)
-            echo "Downloaded file type: $FILE_TYPE"
-            if ! echo "$FILE_TYPE" | grep -qi "PNG"; then
-              echo "Downloaded file is NOT a valid PNG ($FILE_TYPE), will use generated default"
-              rm -f /tmp/ic_launcher_source.png
-            fi
+          set -euo pipefail
+          curl -L -f --retry 3 --retry-delay 2 --connect-timeout 20 "${{ inputs.icon_url }}" -o /tmp/ic_launcher_source.png
+          FILE_TYPE=$(file -b /tmp/ic_launcher_source.png | head -1)
+          echo "Downloaded file type: $FILE_TYPE"
+          if ! echo "$FILE_TYPE" | grep -qi "PNG"; then
+            echo "Uploaded icon could not be read as PNG. Stopping build so a theme-color fallback is never used."
+            exit 1
           fi
 
       - name: Generate launcher icon assets
         env:
           APP_NAME: ${{ inputs.app_name }}
-          THEME_COLOR: ${{ inputs.theme_color }}
         run: |
           set -euo pipefail
 
@@ -158,15 +157,26 @@ jobs:
             local size="$1"
             local out="$2"
             if command -v convert >/dev/null 2>&1; then
-              convert /tmp/ic_launcher_source.png -alpha on -background none -resize "${size}x${size}" -gravity center -extent "${size}x${size}" PNG32:"${out}"
+              convert /tmp/ic_launcher_source.png -alpha on -background none -resize "${size}x${size}" -gravity center -extent "${size}x${size}" -strip PNG32:"${out}"
             else
               cp /tmp/ic_launcher_source.png "${out}"
             fi
           }
 
-          # Legacy launcher icons (used by Android 7 and older, and as fallback)
-          # Use these for every Android version so the installed launcher icon is the uploaded icon itself.
-          # Do not generate adaptive icon XML, because Android 8+ would prefer it and show the theme-color background.
+          make_adaptive_layers() {
+            local canvas="$1"
+            local icon="$2"
+            local dir="$3"
+            if command -v convert >/dev/null 2>&1; then
+              convert -size "${canvas}x${canvas}" xc:'#FFFFFF' -strip PNG32:"${dir}/ic_launcher_background.png"
+              convert /tmp/ic_launcher_source.png -alpha on -background none -resize "${icon}x${icon}" -gravity center -extent "${canvas}x${canvas}" -strip PNG32:"${dir}/ic_launcher_foreground.png"
+            else
+              cp /tmp/ic_launcher_source.png "${dir}/ic_launcher_foreground.png"
+              cp /tmp/ic_launcher_source.png "${dir}/ic_launcher_background.png"
+            fi
+          }
+
+          # Legacy launcher icons (used by Android 7 and older, and as fallback).
           make_legacy_icon 48 android-build/app/src/main/res/mipmap-mdpi/ic_launcher.png
           make_legacy_icon 72 android-build/app/src/main/res/mipmap-hdpi/ic_launcher.png
           make_legacy_icon 96 android-build/app/src/main/res/mipmap-xhdpi/ic_launcher.png
@@ -179,6 +189,31 @@ jobs:
           make_legacy_icon 96 android-build/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
           make_legacy_icon 144 android-build/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
           make_legacy_icon 192 android-build/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+
+          # Android 8+ launchers prefer adaptive icons. Use a neutral white background
+          # and the uploaded icon as the foreground; never use the selected theme color.
+          make_adaptive_layers 108 86 android-build/app/src/main/res/mipmap-mdpi
+          make_adaptive_layers 162 130 android-build/app/src/main/res/mipmap-hdpi
+          make_adaptive_layers 216 173 android-build/app/src/main/res/mipmap-xhdpi
+          make_adaptive_layers 324 259 android-build/app/src/main/res/mipmap-xxhdpi
+          make_adaptive_layers 432 346 android-build/app/src/main/res/mipmap-xxxhdpi
+
+          cat > android-build/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml << 'ICON_XML_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@mipmap/ic_launcher_background" />
+              <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+          </adaptive-icon>
+          ICON_XML_EOF
+
+          cp android-build/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android-build/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+
+          # Dedicated splash icon: transparent canvas with the uploaded icon centered.
+          if command -v convert >/dev/null 2>&1; then
+            convert /tmp/ic_launcher_source.png -alpha on -background none -resize 216x216 -gravity center -extent 288x288 -strip PNG32:android-build/app/src/main/res/drawable-nodpi/splash_icon.png
+          else
+            cp /tmp/ic_launcher_source.png android-build/app/src/main/res/drawable-nodpi/splash_icon.png
+          fi
 
           echo "Launcher icon assets generated successfully"
 
@@ -644,9 +679,6 @@ jobs:
 
       - name: Generate resource files
         run: |
-          # Extract RGB values from hex color
-          THEME_COLOR="${{ inputs.theme_color }}"
-          
           # strings.xml
           cat > android-build/app/src/main/res/values/strings.xml << STRINGS_EOF
           <?xml version="1.0" encoding="utf-8"?>
@@ -664,9 +696,9 @@ jobs:
           cat > android-build/app/src/main/res/values/colors.xml << COLORS_EOF
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
-              <color name="primary">${THEME_COLOR}</color>
-              <color name="primary_dark">${THEME_COLOR}</color>
-              <color name="accent">${THEME_COLOR}</color>
+              <color name="primary">#111827</color>
+              <color name="primary_dark">#111827</color>
+              <color name="accent">#111827</color>
               <color name="splash_background">#FFFFFF</color>
               <color name="white">#FFFFFF</color>
               <color name="black">#000000</color>
@@ -686,8 +718,8 @@ jobs:
               
               <style name="Theme.WebViewApp.Splash" parent="Theme.SplashScreen">
                   <item name="windowSplashScreenBackground">@color/splash_background</item>
-                  <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
-                  <item name="windowSplashScreenIconBackgroundColor">@color/splash_background</item>
+                  <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+                  <item name="windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
                   <item name="postSplashScreenTheme">@style/Theme.WebViewApp</item>
               </style>
           </resources>
