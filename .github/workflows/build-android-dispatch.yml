@@ -3,6 +3,8 @@ name: Build Android App Bundle
 # No-op metadata touch to refresh GitHub workflow registration.
 
 on:
+  repository_dispatch:
+    types: [build_android_app]
   workflow_dispatch:
     inputs:
       build_id:
@@ -50,6 +52,14 @@ jobs:
     
     env:
       JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+      BUILD_ID: ${{ github.event.inputs.build_id || github.event.client_payload.build_id }}
+      WEBSITE_URL: ${{ github.event.inputs.website_url || github.event.client_payload.website_url }}
+      APP_NAME: ${{ github.event.inputs.app_name || github.event.client_payload.app_name }}
+      PACKAGE_NAME: ${{ github.event.inputs.package_name || github.event.client_payload.package_name }}
+      PRIVACY_POLICY_URL: ${{ github.event.inputs.privacy_policy_url || github.event.client_payload.privacy_policy_url }}
+      THEME_COLOR: ${{ github.event.inputs.theme_color || github.event.client_payload.theme_color }}
+      ICON_URL: ${{ github.event.inputs.icon_url || github.event.client_payload.icon_url }}
+      CALLBACK_URL: ${{ github.event.inputs.callback_url || github.event.client_payload.callback_url }}
     
     steps:
       - name: Checkout repository
@@ -87,7 +97,7 @@ jobs:
 
       - name: Create Android project structure
         run: |
-          mkdir -p android-build/app/src/main/java/$(echo "${{ inputs.package_name }}" | tr '.' '/')
+          mkdir -p android-build/app/src/main/java/$(echo "${{ env.PACKAGE_NAME }}" | tr '.' '/')
           mkdir -p android-build/app/src/main/res/values
           mkdir -p android-build/app/src/main/res/drawable
           mkdir -p android-build/app/src/main/res/mipmap-mdpi
@@ -101,10 +111,10 @@ jobs:
           mkdir -p android-build/app/src/main/res/xml
 
       - name: Download app icon
-        if: ${{ inputs.icon_url != '' }}
+        if: ${{ env.ICON_URL != '' }}
         run: |
           set -euo pipefail
-          curl -L -f --retry 3 --retry-delay 2 --connect-timeout 20 "${{ inputs.icon_url }}" -o /tmp/ic_launcher_source.png
+          curl -L -f --retry 3 --retry-delay 2 --connect-timeout 20 "${{ env.ICON_URL }}" -o /tmp/ic_launcher_source.png
           FILE_TYPE=$(file -b /tmp/ic_launcher_source.png | head -1)
           echo "Downloaded file type: $FILE_TYPE"
           if ! echo "$FILE_TYPE" | grep -qi "PNG"; then
@@ -114,7 +124,7 @@ jobs:
 
       - name: Generate launcher icon assets
         env:
-          APP_NAME: ${{ inputs.app_name }}
+          APP_NAME: ${{ env.APP_NAME }}
         run: |
           set -euo pipefail
 
@@ -208,7 +218,7 @@ open('/tmp/ic_launcher_source.png','wb').write(b'\x89PNG\r\n\x1a\n'+ck(b'IHDR',s
           cat > android-build/app/src/main/AndroidManifest.xml << 'MANIFEST_EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-              package="${{ inputs.package_name }}">
+              package="${{ env.PACKAGE_NAME }}">
 
               <!-- Network -->
               <uses-permission android:name="android.permission.INTERNET" />
@@ -240,7 +250,7 @@ open('/tmp/ic_launcher_source.png','wb').write(b'\x89PNG\r\n\x1a\n'+ck(b'IHDR',s
               <application
                   android:allowBackup="true"
                   android:icon="@mipmap/ic_launcher"
-                  android:label="${{ inputs.app_name }}"
+                  android:label="${{ env.APP_NAME }}"
                   android:roundIcon="@mipmap/ic_launcher_round"
                   android:supportsRtl="true"
                   android:theme="@style/Theme.WebViewApp"
@@ -269,9 +279,9 @@ open('/tmp/ic_launcher_source.png','wb').write(b'\x89PNG\r\n\x1a\n'+ck(b'IHDR',s
 
       - name: Generate MainActivity
         run: |
-          PACKAGE_PATH=$(echo "${{ inputs.package_name }}" | tr '.' '/')
+          PACKAGE_PATH=$(echo "${{ env.PACKAGE_NAME }}" | tr '.' '/')
           cat > android-build/app/src/main/java/${PACKAGE_PATH}/MainActivity.kt << 'KOTLIN_EOF'
-          package ${{ inputs.package_name }}
+          package ${{ env.PACKAGE_NAME }}
 
           import android.annotation.SuppressLint
           import android.content.Intent
@@ -302,7 +312,7 @@ open('/tmp/ic_launcher_source.png','wb').write(b'\x89PNG\r\n\x1a\n'+ck(b'IHDR',s
               private lateinit var retryButton: View
               private lateinit var errorText: TextView
               
-              private val websiteUrl = "${{ inputs.website_url }}"
+              private val websiteUrl = "${{ env.WEBSITE_URL }}"
               private var isLoading = true
 
               companion object {
@@ -561,9 +571,9 @@ open('/tmp/ic_launcher_source.png','wb').write(b'\x89PNG\r\n\x1a\n'+ck(b'IHDR',s
 
       - name: Generate PrivacyPolicyActivity
         run: |
-          PACKAGE_PATH=$(echo "${{ inputs.package_name }}" | tr '.' '/')
+          PACKAGE_PATH=$(echo "${{ env.PACKAGE_NAME }}" | tr '.' '/')
           cat > android-build/app/src/main/java/${PACKAGE_PATH}/PrivacyPolicyActivity.kt << 'KOTLIN_EOF'
-          package ${{ inputs.package_name }}
+          package ${{ env.PACKAGE_NAME }}
 
           import android.annotation.SuppressLint
           import android.os.Bundle
@@ -573,7 +583,7 @@ open('/tmp/ic_launcher_source.png','wb').write(b'\x89PNG\r\n\x1a\n'+ck(b'IHDR',s
 
           class PrivacyPolicyActivity : AppCompatActivity() {
               
-              private val privacyPolicyUrl = "${{ inputs.privacy_policy_url }}"
+              private val privacyPolicyUrl = "${{ env.PRIVACY_POLICY_URL }}"
 
               @SuppressLint("SetJavaScriptEnabled")
               override fun onCreate(savedInstanceState: Bundle?) {
@@ -669,7 +679,7 @@ open('/tmp/ic_launcher_source.png','wb').write(b'\x89PNG\r\n\x1a\n'+ck(b'IHDR',s
           cat > android-build/app/src/main/res/values/strings.xml << STRINGS_EOF
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
-              <string name="app_name">${{ inputs.app_name }}</string>
+              <string name="app_name">${{ env.APP_NAME }}</string>
               <string name="offline_message">No internet connection. Please check your network and try again.</string>
               <string name="retry">Try Again</string>
               <string name="offline_icon">Offline icon</string>
@@ -818,11 +828,11 @@ open('/tmp/ic_launcher_source.png','wb').write(b'\x89PNG\r\n\x1a\n'+ck(b'IHDR',s
           }
 
           android {
-              namespace '${{ inputs.package_name }}'
+              namespace '${{ env.PACKAGE_NAME }}'
               compileSdk 34
 
               defaultConfig {
-                  applicationId "${{ inputs.package_name }}"
+                  applicationId "${{ env.PACKAGE_NAME }}"
                   minSdk 24
                   targetSdk 34
                   versionCode 1
@@ -917,7 +927,7 @@ open('/tmp/ic_launcher_source.png','wb').write(b'\x89PNG\r\n\x1a\n'+ck(b'IHDR',s
           }
           
           # Keep activity classes
-          -keep class ${{ inputs.package_name }}.** { *; }
+          -keep class ${{ env.PACKAGE_NAME }}.** { *; }
           PROGUARD_EOF
 
       - name: Bootstrap Gradle (8.5)
@@ -987,14 +997,14 @@ open('/tmp/ic_launcher_source.png','wb').write(b'\x89PNG\r\n\x1a\n'+ck(b'IHDR',s
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4
         with:
-          name: app-bundle-${{ inputs.build_id }}
+          name: app-bundle-${{ env.BUILD_ID }}
           path: android-build/app/build/outputs/bundle/release/*.aab
           retention-days: 7
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: app-apk-${{ inputs.build_id }}
+          name: app-apk-${{ env.BUILD_ID }}
           path: android-build/app/build/outputs/apk/release/*.apk
           retention-days: 7
 
@@ -1016,14 +1026,14 @@ open('/tmp/ic_launcher_source.png','wb').write(b'\x89PNG\r\n\x1a\n'+ck(b'IHDR',s
         id: create_release
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: build-${{ inputs.build_id }}
-          name: App Build ${{ inputs.build_id }}
+          tag_name: build-${{ env.BUILD_ID }}
+          name: App Build ${{ env.BUILD_ID }}
           body: |
-            Android App Bundle & APK for ${{ inputs.app_name }}
+            Android App Bundle & APK for ${{ env.APP_NAME }}
             
-            - Package: ${{ inputs.package_name }}
-            - Website: ${{ inputs.website_url }}
-            - Build ID: ${{ inputs.build_id }}
+            - Package: ${{ env.PACKAGE_NAME }}
+            - Website: ${{ env.WEBSITE_URL }}
+            - Build ID: ${{ env.BUILD_ID }}
             
             **Downloads:**
             - `.aab` - For Google Play Store submission
@@ -1045,7 +1055,7 @@ open('/tmp/ic_launcher_source.png','wb').write(b'\x89PNG\r\n\x1a\n'+ck(b'IHDR',s
           ERROR_EXCERPT=""
           
           if [ "$STATUS" == "success" ]; then
-            DOWNLOAD_URL="https://github.com/${{ github.repository }}/releases/download/build-${{ inputs.build_id }}/app-release.aab"
+            DOWNLOAD_URL="https://github.com/${{ github.repository }}/releases/download/build-${{ env.BUILD_ID }}/app-release.aab"
           else
             # Identify the first failed step (more accurate than heuristics)
             if [ "${{ steps.setup_jdk.outcome }}" == "failure" ]; then
@@ -1105,12 +1115,12 @@ open('/tmp/ic_launcher_source.png','wb').write(b'\x89PNG\r\n\x1a\n'+ck(b'IHDR',s
           ERROR_EXCERPT_JSON=$(printf '%s' "$ERROR_EXCERPT" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()[:2500]))')
 
           # Build the JSON payload
-          PAYLOAD="{\"build_id\": \"${{ inputs.build_id }}\", \"status\": $STATUS_JSON, \"download_url\": $DOWNLOAD_URL_JSON, \"error_step\": $ERROR_STEP_JSON, \"error_excerpt\": $ERROR_EXCERPT_JSON}"
+          PAYLOAD="{\"build_id\": \"${{ env.BUILD_ID }}\", \"status\": $STATUS_JSON, \"download_url\": $DOWNLOAD_URL_JSON, \"error_step\": $ERROR_STEP_JSON, \"error_excerpt\": $ERROR_EXCERPT_JSON}"
           
           # Generate HMAC-SHA256 signature
           SIGNATURE=$(printf '%s' "$PAYLOAD" | openssl dgst -sha256 -hmac "${{ secrets.CALLBACK_SECRET }}" | sed 's/^.* //')
           
-          curl -X POST "${{ inputs.callback_url }}" \
+          curl -X POST "${{ env.CALLBACK_URL }}" \
             -H "Content-Type: application/json" \
             -H "X-Signature: sha256=$SIGNATURE" \
             -d "$PAYLOAD" \
