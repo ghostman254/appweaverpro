@@ -136,14 +136,7 @@ jobs:
               INITIALS=$(python3 -c "import os,re; w=re.findall(r'[A-Za-z0-9]+', os.environ.get('APP_NAME','App')); print((''.join(x[0] for x in w[:2]).upper() or 'A')[:2])")
               convert -size 512x512 xc:'#F7F7F2' -gravity center -fill '#111827' -font DejaVu-Sans-Bold -pointsize 156 -annotate 0 "$INITIALS" PNG32:/tmp/ic_launcher_source.png
             else
-              python3 -c "import struct,zlib;
-w=h=512;r,g,b=247,247,242;
-raw=b''.join(b'\x00'+bytes([r,g,b])*w for _ in range(h));
-comp=zlib.compress(raw);
-def ck(t,d):
- c=t+d
- return struct.pack('>I',len(d))+c+struct.pack('>I',zlib.crc32(c)&0xffffffff)
-open('/tmp/ic_launcher_source.png','wb').write(b'\x89PNG\r\n\x1a\n'+ck(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+ck(b'IDAT',comp)+ck(b'IEND',b''))"
+              python3 -c "import struct,zlib; w=h=512; r,g,b=247,247,242; raw=b''.join(b'\x00'+bytes([r,g,b])*w for _ in range(h)); comp=zlib.compress(raw); ck=lambda t,d: struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff); open('/tmp/ic_launcher_source.png','wb').write(b'\x89PNG\r\n\x1a\n'+ck(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+ck(b'IDAT',comp)+ck(b'IEND',b''))"
             fi
             echo "Generated neutral fallback source icon"
           fi
