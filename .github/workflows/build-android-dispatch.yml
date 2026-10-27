@@ -93,7 +93,29 @@ jobs:
 
       - name: Setup Android SDK
         id: setup_android
-        uses: android-actions/setup-android@v3
+        run: |
+          set -euo pipefail
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+          export PATH="$JAVA_HOME/bin:$PATH"
+          echo "Using preinstalled Android SDK at: $ANDROID_HOME"
+          # Accept all SDK licenses non-interactively (piped 'y' answers the prompts).
+          SDKM=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1 || true)
+          if [ -n "$SDKM" ]; then
+            yes | "$SDKM" --licenses > /dev/null 2>&1 || echo "sdkmanager license run returned nonzero; verifying license files"
+          else
+            echo "No sdkmanager found; falling back to manual license files"
+          fi
+          # Safety net: ensure the standard license hashes exist so Gradle can auto-install packages.
+          mkdir -p "$ANDROID_HOME/licenses"
+          if ! grep -q "24333f8a63b6825ea9c5514f83c2829b004d1fee" "$ANDROID_HOME/licenses/android-sdk-license" 2>/dev/null; then
+            printf "24333f8a63b6825ea9c5514f83c2829b004d1fee\n8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n" > "$ANDROID_HOME/licenses/android-sdk-license"
+          fi
+          if ! grep -q "84831b9409646a918e30573bab4c9c91346d8abd" "$ANDROID_HOME/licenses/android-sdk-preview-license" 2>/dev/null; then
+            printf "84831b9409646a918e30573bab4c9c91346d8abd\n" > "$ANDROID_HOME/licenses/android-sdk-preview-license"
+          fi
+          echo "SDK licenses ready:"
+          ls "$ANDROID_HOME/licenses"
 
       - name: Create Android project structure
         run: |
@@ -347,6 +369,13 @@ jobs:
               }
 
               private fun requestAppPermissions() {
+                  // Only prompt on the very first launch. After that, respect the user's saved choice
+                  // and never re-prompt automatically. Per-feature prompts (geolocation, file upload,
+                  // camera/mic via WebView) will still trigger their own requests on demand.
+                  val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+                  val alreadyAsked = prefs.getBoolean("permissions_requested", false)
+                  if (alreadyAsked) return
+
                   val needed = mutableListOf<String>()
                   val candidates = mutableListOf(
                       android.Manifest.permission.CAMERA,
@@ -367,6 +396,10 @@ jobs:
                           needed.add(p)
                       }
                   }
+
+                  // Mark first-launch prompt as done regardless of outcome so we never auto-ask again
+                  prefs.edit().putBoolean("permissions_requested", true).apply()
+
                   if (needed.isNotEmpty()) {
                       ActivityCompat.requestPermissions(this, needed.toTypedArray(), RUNTIME_PERMISSION_REQUEST_CODE)
                   }
